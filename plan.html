@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Учебный план 09.03.04 — Программная инженерия (ВОЕНМЕХ)</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #263349;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --exam: #f43f5e;
+    --diff: #f59e0b;
+    --pass: #10b981;
+    --cw: #a855f7;
+    --prac: #06b6d4;
+    --gia: #eab308;
+    --choice: #6366f1;
+    --fac: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    padding: 24px;
+  }
+  .container { max-width: 1400px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 { font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+  .meta-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    color: var(--muted);
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .kpi-val { font-size: 1.5rem; font-weight: 700; }
+  .kpi-lbl { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  /* Charts & Calendar */
+  .overview-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 960px) { .overview-grid { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .panel-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 14px;
+  }
+
+  .bar-chart {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 10px;
+    align-items: end;
+    height: 150px;
+    padding-top: 20px;
+  }
+  .bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .bar-col:hover .bar-fill { filter: brightness(1.2); }
+  .bar-val { font-size: 0.75rem; font-weight: 600; color: var(--text); }
+  .bar-fill {
+    width: 100%;
+    max-width: 44px;
+    border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(180deg, #38bdf8, #6366f1);
+    transition: 0.2s;
+    position: relative;
+  }
+  .bar-lbl { font-size: 0.75rem; color: var(--muted); }
+
+  /* Calendar bars */
+  .cal-row {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    font-size: 0.82rem;
+  }
+  .cal-track {
+    display: flex;
+    height: 22px;
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .seg {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  .seg-t { background: #38bdf8; }
+  .seg-s { background: #f43f5e; color: #fff; }
+  .seg-p { background: #2dd4bf; }
+  .seg-g { background: #eab308; }
+  .seg-k { background: #64748b; color: #fff; }
+  .cal-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; font-size: 0.76rem; color: var(--muted); }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: middle; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+    align-items: center;
+    background: var(--surface);
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  input[type="search"] {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.88rem;
+    min-width: 240px;
+    flex: 1;
+  }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:hover { color: var(--text); border-color: var(--muted); }
+  .btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+
+  /* Semesters Grid */
+  .sem-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 500px) { .sem-grid { grid-template-columns: 1fr; } }
+
+  .sem-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .sem-head {
+    background: var(--surface2);
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .sem-title { font-weight: 700; font-size: 1.05rem; }
+  .sem-stats { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.75rem; }
+  .stat-chip {
+    background: var(--bg);
+    padding: 3px 8px;
+    border-radius: 6px;
+    color: var(--muted);
+  }
+  .stat-chip b { color: var(--text); }
+
+  .subj-list { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .subj {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    transition: 0.15s;
+  }
+  .subj:hover { border-color: #475569; }
+  .subj-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .subj-name { font-size: 0.9rem; font-weight: 600; }
+  .subj-code { font-size: 0.72rem; color: var(--muted); font-family: monospace; margin-right: 6px; }
+  .badges { display: flex; gap: 4px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+  .badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    text-transform: uppercase;
+  }
+  .b-exam { background: rgba(244,63,94,0.18); color: #fda4af; border: 1px solid rgba(244,63,94,0.4); }
+  .b-diff { background: rgba(245,158,11,0.18); color: #fcd34d; border: 1px solid rgba(245,158,11,0.4); }
+  .b-pass { background: rgba(16,185,129,0.18); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
+  .b-cw   { background: rgba(168,85,247,0.18); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); }
+  .b-prac { background: rgba(6,182,212,0.18); color: #67e8f9; border: 1px solid rgba(6,182,212,0.4); }
+  .b-gia  { background: rgba(234,179,8,0.2); color: #fde047; border: 1px solid rgba(234,179,8,0.5); }
+  .b-choice { background: rgba(99,102,241,0.18); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.4); }
+  .b-fac  { background: rgba(100,116,139,0.2); color: #cbd5e1; border: 1px solid rgba(100,116,139,0.4); }
+
+  .subj-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .hours-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hp { background: var(--surface); padding: 2px 6px; border-radius: 4px; }
+  .hp b { color: var(--text); }
+  .dept { font-size: 0.74rem; color: var(--muted); }
+  .empty { padding: 24px; text-align: center; color: var(--muted); grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+  <p><a href="index.html">← Назад в трекер</a></p>
+<div class="container">
+  <header>
+    <div>
+      <h1>09.03.04 Программная инженерия</h1>
+      <div class="subtitle">БГТУ «ВОЕНМЕХ» им. Д.Ф. Устинова • Профиль: Разработка программно-информационных систем • Начало: 2025</div>
+    </div>
+    <div class="meta-pill">Кафедра О7 • Очная форма • 4 года (бакалавр)</div>
+  </header>
+
+  <section class="kpi-grid">
+    <div class="kpi"><div class="kpi-val">240 ЗЕ</div><div class="kpi-lbl">Общая трудоемкость (8980 ч)</div></div>
+    <div class="kpi"><div class="kpi-val">3 514 ч</div><div class="kpi-lbl">Аудиторные (Л:1438 / ЛР:119 / ПЗ:1957)</div></div>
+    <div class="kpi"><div class="kpi-val">5 466 ч</div><div class="kpi-lbl">Самостоятельная работа (СРС)</div></div>
+    <div class="kpi"><div class="kpi-val">21 Экз</div><div class="kpi-lbl">+ 29 дифф. зачетов и 17 зачетов</div></div>
+    <div class="kpi"><div class="kpi-val">2 КП / 5 КР</div><div class="kpi-lbl">Курсовые проекты и работы</div></div>
+    <div class="kpi"><div class="kpi-val">5 Практик</div><div class="kpi-lbl">28 ЗЕ (1008 ч) + ВКР (9 ЗЕ)</div></div>
+  </section>
+
+  <section class="overview-grid">
+    <div class="panel">
+      <div class="panel-title">Нагрузка по семестрам (Зачетные единицы) — клик фильтрует</div>
+      <div class="bar-chart" id="zeChart"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Календарный график учебного процесса (51 нед/год)</div>
+      <div class="cal-row">
+        <span>1 курс</span>
+        <div class="cal-track">
+          <div class="seg seg-t" style="width:66.6%">34</div>
+          <div class="seg seg-s" style="width:13.7%">7</div>
+          <div class="seg seg-k" style="width:19.7%">10</div>
+        </div>
+      </div>
+      <div class="cal-row">
+        <span>2 курс</span>
+        <div class="cal-track">
+          <div class="seg seg-t" style="width:66.6%">34</div>
+          <div class="seg seg-s" style="width:11.8%">6</div>
+          <div class="seg seg-p" style="width:7.8%">4</div>
+          <div class="seg seg-k" style="width:13.8%">7</div>
+        </div>
+      </div>
+      <div class="cal-row">
+        <span>3 курс</span>
+        <div class="cal-track">
+          <div class="seg seg-t" style="width:66.6%">34</div>
+          <div class="seg seg-s" style="width:11.8%">6</div>
+          <div class="seg seg-p" style="width:7.8%">4</div>
+          <div class="seg seg-k" style="width:13.8%">7</div>
+        </div>
+      </div>
+      <div class="cal-row">
+        <span>4 курс</span>
+        <div class="cal-track">
+          <div class="seg seg-t" style="width:58.8%">30</div>
+          <div class="seg seg-s" style="width:9.8%">5</div>
+          <div class="seg seg-g" style="width:11.8%">6</div>
+          <div class="seg seg-k" style="width:19.6%">10</div>
+        </div>
+      </div>
+      <div class="cal-legend">
+        <span><i class="dot seg-t"></i>Теория</span>
+        <span><i class="dot seg-s"></i>Сессии</span>
+        <span><i class="dot seg-p"></i>Практики</span>
+        <span><i class="dot seg-g"></i>ГИА (Диплом)</span>
+        <span><i class="dot seg-k"></i>Каникулы</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls">
+    <input type="search" id="search" placeholder="Поиск дисциплины, кода или кафедры (например: Базы, О7, Физика)...">
+    <div class="filter-group" id="courseFilters">
+      <button class="btn active" data-course="all">Все курсы</button>
+      <button class="btn" data-course="1">1 курс</button>
+      <button class="btn" data-course="2">2 курс</button>
+      <button class="btn" data-course="3">3 курс</button>
+      <button class="btn" data-course="4">4 курс</button>
+    </div>
+    <div class="filter-group" id="typeFilters">
+      <button class="btn active" data-type="all">Всё</button>
+      <button class="btn" data-type="exam">Экзамены</button>
+      <button class="btn" data-type="cw">Курсовые (КП/КР)</button>
+      <button class="btn" data-type="prac">Практики / ВКР</button>
+      <button class="btn" data-type="choice">По выбору / Факультативы</button>
+    </div>
+  </section>
+
+  <section class="sem-grid" id="semGrid"></section>
+</div>
+
+<script>
+const semMeta = {
+  1: { weeks: 17, ze: 32, aud: 30, srs: 710, exams: 3, diffs: 2, pass: 6 },
+  2: { weeks: 17, ze: 27, aud: 30, srs: 530, exams: 3, diffs: 3, pass: 3 },
+  3: { weeks: 17, ze: 28, aud: 28, srs: 600, exams: 3, diffs: 4, pass: 2 },
+  4: { weeks: 17, ze: 33, aud: 30, srs: 746, exams: 2, diffs: 4, pass: 4 },
+  5: { weeks: 17, ze: 29, aud: 27, srs: 653, exams: 2, diffs: 6, pass: 0 },
+  6: { weeks: 17, ze: 33, aud: 26, srs: 746, exams: 3, diffs: 4, pass: 1 },
+  7: { weeks: 17, ze: 29, aud: 25, srs: 619, exams: 3, diffs: 4, pass: 1 },
+  8: { weeks: 13, ze: 29, aud: 14, srs: 862, exams: 2, diffs: 2, pass: 0 }
+};
+
+const data = [
+  // 1 СЕМЕСТР
+  { s:1, code:"Б1.ОЧ.01", name:"Философия", dept:"Р10", ze:4, h:144, w:"1-0-1", srs:110, ctrl:"exam" },
+  { s:1, code:"Б1.ОЧ.02", name:"История России (ч.1/2)", dept:"Р10", ze:4, h:144, w:"2-0-2", srs:4, ctrl:"pass" },
+  { s:1, code:"Б1.ОЧ.03", name:"Иностранный язык (ч.1/3)", dept:"Р7", ze:8, h:288, w:"0-0-2", srs:74, ctrl:"pass" },
+  { s:1, code:"Б1.ОЧ.05.01", name:"Физическая культура и спорт", dept:"О5", ze:2, h:72, w:"1-0-0", srs:55, ctrl:"pass" },
+  { s:1, code:"Б1.ОЧ.06", name:"Высшая математика (ч.1/3)", dept:"О6", ze:14, h:504, w:"2-0-4", srs:78, ctrl:"diff" },
+  { s:1, code:"Б1.ОЧ.08", name:"Введение в информационные технологии", dept:"О7", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"exam" },
+  { s:1, code:"Б1.ОЧ.09", name:"Информатика: основы программирования", dept:"О7", ze:5, h:180, w:"2-0-2", srs:112, ctrl:"exam" },
+  { s:1, code:"Б1.ОЧ.10", name:"Введение в специальность", dept:"О7", ze:3, h:108, w:"1-0-0", srs:91, ctrl:"pass" },
+  { s:1, code:"Б1.ОЧ.11", name:"Психология профессиональной деятельности", dept:"Р1", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"pass" },
+  { s:1, code:"Б1.ОЧ.12", name:"Основы российской государственности", dept:"Р10", ze:2, h:72, w:"1-0-1", srs:38, ctrl:"diff" },
+  { s:1, code:"Б1.ЭК.01", name:"Элективный курс по физической культуре и спорту (ч.1/5)", dept:"О5", ze:0, h:340, w:"0-0-4", srs:0, ctrl:"pass", tag:"choice" },
+
+  // 2 СЕМЕСТР
+  { s:2, code:"Б1.ОЧ.02", name:"История России (ч.2/2)", dept:"Р10", ze:4, h:144, w:"2-0-1", srs:21, ctrl:"diff" },
+  { s:2, code:"Б1.ОЧ.03", name:"Иностранный язык (ч.2/3)", dept:"Р7", ze:8, h:288, w:"0-0-2", srs:38, ctrl:"pass" },
+  { s:2, code:"Б1.ОЧ.06", name:"Высшая математика (ч.2/3)", dept:"О6", ze:14, h:504, w:"2-0-2", srs:76, ctrl:"diff" },
+  { s:2, code:"Б1.ОЧ.07", name:"Экология", dept:"Е5", ze:3, h:108, w:"1-1-0", srs:74, ctrl:"pass" },
+  { s:2, code:"Б1.ОЧ.13", name:"Физика (ч.1/3)", dept:"О4", ze:11, h:396, w:"2-1-1", srs:76, ctrl:"exam" },
+  { s:2, code:"Б1.ОЧ.14", name:"Дискретная математика и математическая логика", dept:"О6", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"exam" },
+  { s:2, code:"Б1.ОЧ.16", name:"Структуры и организация данных", dept:"О7", ze:4, h:144, w:"2-0-1", srs:93, ctrl:"exam" },
+  { s:2, code:"Б1.ОЧ.17", name:"Информационные технологии и программирование (ч.1/2)", dept:"О7", ze:8, h:288, w:"2-0-2", srs:76, ctrl:"diff" },
+  { s:2, code:"Б1.ЭК.01", name:"Элективный курс по физической культуре и спорту (ч.2/5)", dept:"О5", ze:0, h:340, w:"0-0-4", srs:0, ctrl:"pass", tag:"choice" },
+
+  // 3 СЕМЕСТР
+  { s:3, code:"Б1.ОЧ.03", name:"Иностранный язык (ч.3/3)", dept:"Р7", ze:8, h:288, w:"0-0-2", srs:74, ctrl:"diff" },
+  { s:3, code:"Б1.ОЧ.06", name:"Высшая математика (ч.3/3)", dept:"О6", ze:14, h:504, w:"2-0-2", srs:112, ctrl:"exam" },
+  { s:3, code:"Б1.ОЧ.13", name:"Физика (ч.2/3)", dept:"О4", ze:11, h:396, w:"2-1-1", srs:76, ctrl:"exam" },
+  { s:3, code:"Б1.ОЧ.15", name:"Вычислительная математика", dept:"О6", ze:3, h:108, w:"2-0-1", srs:57, ctrl:"diff" },
+  { s:3, code:"Б1.ОЧ.17", name:"Информационные технологии и программирование (ч.2/2)", dept:"О7", ze:8, h:288, w:"2-0-2", srs:76, ctrl:"diff", cw:"КР" },
+  { s:3, code:"Б1.ОЧ.18", name:"Экономика", dept:"Р4", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"exam" },
+  { s:3, code:"Б1.В.В.01 / 02", name:"На выбор: Введение в Internet-технологии ИЛИ Разработка WEB-приложений", dept:"О7", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"pass", tag:"choice" },
+  { s:3, code:"Б1.ЭК.01", name:"Элективный курс по физической культуре и спорту (ч.3/5)", dept:"О5", ze:0, h:340, w:"0-0-4", srs:0, ctrl:"pass", tag:"choice" },
+  { s:3, code:"Б2.ОЧ.01.01.02", name:"Учебная практика: Компьютерный практикум", dept:"О7", ze:3, h:108, w:"0-0-3", srs:57, ctrl:"diff", tag:"prac" },
+
+  // 4 СЕМЕСТР
+  { s:4, code:"Б1.ОЧ.13", name:"Физика (ч.3/3)", dept:"О4", ze:11, h:396, w:"2-1-1", srs:40, ctrl:"diff" },
+  { s:4, code:"Б1.ОЧ.19", name:"Физические основы микроэлектроники", dept:"И4", ze:3, h:108, w:"2-1-0", srs:57, ctrl:"pass" },
+  { s:4, code:"Б1.ОЧ.20", name:"Теоретические основы электротехники", dept:"О8", ze:5, h:180, w:"2-1-2", srs:95, ctrl:"exam" },
+  { s:4, code:"Б1.ОЧ.21", name:"Системное программное обеспечение (ч.1/2)", dept:"О7", ze:9, h:324, w:"2-0-2", srs:76, ctrl:"exam" },
+  { s:4, code:"Б1.ОЧ.22", name:"Основы военной подготовки", dept:"Е5", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"pass" },
+  { s:4, code:"Б1.ОЧ.23", name:"Правоведение", dept:"Е5", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"diff" },
+  { s:4, code:"Б1.ОЧ.24", name:"Основы системного анализа", dept:"И9", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"pass" },
+  { s:4, code:"Б1.ОЧ.25", name:"Теория вероятностей и начала мат. статистики", dept:"О6", ze:3, h:108, w:"2-0-2", srs:40, ctrl:"diff" },
+  { s:4, code:"Б1.ЭК.01", name:"Элективный курс по физической культуре и спорту (ч.4/5)", dept:"О5", ze:0, h:340, w:"0-0-4", srs:0, ctrl:"pass", tag:"choice" },
+  { s:4, code:"Б2.ОЧ.01.01.01", name:"Учебная практика: Ознакомительная практика", dept:"О7", ze:6, h:216, w:"—", srs:216, ctrl:"diff", tag:"prac" },
+  { s:4, code:"Б4Ф.В.01", name:"Факультатив: Профессиональный иностранный язык", dept:"Р7", ze:3, h:108, w:"0-0-2", srs:74, ctrl:"pass", tag:"fac" },
+  { s:4, code:"Б4Ф.В.02", name:"Факультатив: Имидж современного делового человека", dept:"Р4", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"pass", tag:"fac" },
+
+  // 5 СЕМЕСТР
+  { s:5, code:"Б1.ОЧ.21", name:"Системное программное обеспечение (ч.2/2)", dept:"О7", ze:9, h:324, w:"1-0-1", srs:146, ctrl:"exam", cw:"КР" },
+  { s:5, code:"Б1.ОЧ.27", name:"Представление знаний в информационных системах", dept:"И9", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"diff" },
+  { s:5, code:"Б1.ОЧ.28", name:"Визуальное программирование", dept:"О7", ze:4, h:144, w:"1-0-2", srs:93, ctrl:"diff" },
+  { s:5, code:"Б1.ОЧ.29", name:"Компьютерная геометрия и графика", dept:"О7", ze:5, h:180, w:"2-0-2", srs:112, ctrl:"diff", cw:"КР" },
+  { s:5, code:"Б1.ОЧ.30", name:"Операционные системы", dept:"О7", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"exam" },
+  { s:5, code:"Б1.ОЧ.43", name:"Разработка стартапа программного продукта", dept:"О7", ze:3, h:108, w:"0-0-2", srs:74, ctrl:"diff" },
+  { s:5, code:"Б1.В.В.03 / 04", name:"На выбор: Методы обработки больших данных (О7) ИЛИ Теория принятия решений (И9)", dept:"О7/И9", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"diff", tag:"choice" },
+  { s:5, code:"Б1.ЭК.01", name:"Элективный курс по физической культуре и спорту (ч.5/5)", dept:"О5", ze:0, h:340, w:"0-0-4", srs:0, ctrl:"diff", tag:"choice" },
+
+  // 6 СЕМЕСТР
+  { s:6, code:"Б1.ОЧ.04", name:"Безопасность жизнедеятельности", dept:"Е5", ze:3, h:108, w:"1-1-1", srs:57, ctrl:"diff" },
+  { s:6, code:"Б1.ОЧ.31", name:"Базы данных", dept:"О7", ze:5, h:180, w:"2-0-2", srs:112, ctrl:"exam", cw:"КП" },
+  { s:6, code:"Б1.ОЧ.32", name:"Построение глубоких нейронных сетей", dept:"О7", ze:4, h:144, w:"2-0-3", srs:59, ctrl:"exam" },
+  { s:6, code:"Б1.ОЧ.33", name:"Организационное и правовое обеспечение ИБ", dept:"О7", ze:4, h:144, w:"1-0-2", srs:93, ctrl:"diff" },
+  { s:6, code:"Б1.ОЧ.34", name:"Основы параллельных вычислений", dept:"О7", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"exam" },
+  { s:6, code:"Б1.ОЧ.35", name:"Разработка пользовательского интерфейса", dept:"О7", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"diff", cw:"КР" },
+  { s:6, code:"Б1.В.01", name:"Основы менеджмента", dept:"Р1", ze:3, h:108, w:"1-0-2", srs:57, ctrl:"pass" },
+  { s:6, code:"Б2.ОЧ.02.01.01", name:"Производственная практика: Технологическая (проектно-технологическая)", dept:"О7", ze:6, h:216, w:"—", srs:216, ctrl:"diff", tag:"prac" },
+  { s:6, code:"Б4Ф.В.03", name:"Факультатив: Основы современных радиоэлектронных систем", dept:"И4", ze:3, h:108, w:"2-0-0", srs:74, ctrl:"pass", tag:"fac" },
+
+  // 7 СЕМЕСТР
+  { s:7, code:"Б1.ОЧ.26", name:"Управление проектами", dept:"Р1", ze:3, h:108, w:"1-0-1", srs:74, ctrl:"pass" },
+  { s:7, code:"Б1.ОЧ.36", name:"Методы и средства защиты компьютерной информации", dept:"О7", ze:3, h:108, w:"2-0-1", srs:57, ctrl:"exam" },
+  { s:7, code:"Б1.ОЧ.37", name:"Сети ЭВМ и телекоммуникации", dept:"О7", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"exam" },
+  { s:7, code:"Б1.ОЧ.38", name:"Тестирование и верификация программных продуктов", dept:"О7", ze:3, h:108, w:"0-0-2", srs:74, ctrl:"diff" },
+  { s:7, code:"Б1.ОЧ.39", name:"Управление программными проектами", dept:"О7", ze:4, h:144, w:"2-0-2", srs:76, ctrl:"exam" },
+  { s:7, code:"Б1.ОЧ.40", name:"Разработка интерактивных мультимедийных приложений", dept:"О7", ze:5, h:180, w:"2-0-2", srs:112, ctrl:"diff", cw:"КП" },
+  { s:7, code:"Б1.В.02", name:"Методы принятия решений в системах искусственного интеллекта", dept:"О7", ze:3, h:108, w:"2-0-2", srs:40, ctrl:"diff" },
+  { s:7, code:"Б2.ОЧ.01.04", name:"Учебная практика: Научно-исследовательская работа (НИР)", dept:"О7", ze:4, h:144, w:"0-0-2", srs:110, ctrl:"diff", tag:"prac" },
+
+  // 8 СЕМЕСТР
+  { s:8, code:"Б1.ОЧ.41", name:"Проектирование архитектуры программных средств", dept:"О7", ze:3, h:108, w:"2-0-2", srs:56, ctrl:"exam" },
+  { s:8, code:"Б1.ОЧ.42", name:"Технологии распространения, развертывания и сопровождения ПО", dept:"О7", ze:3, h:108, w:"2-0-2", srs:56, ctrl:"diff" },
+  { s:8, code:"Б1.В.03", name:"Модели анализа и проектирования ПО", dept:"О7", ze:5, h:180, w:"2-0-2", srs:128, ctrl:"exam", cw:"КР" },
+  { s:8, code:"Б2.ОЧ.02.01.02", name:"Производственная практика: Проектно-технологическая практика", dept:"О7", ze:9, h:324, w:"0-0-2", srs:298, ctrl:"diff", tag:"prac" },
+  { s:8, code:"Б3.ОЧ.01", name:"ГИА: Выполнение и защита выпускной квалификационной работы (ВКР)", dept:"О7", ze:9, h:324, w:"—", srs:324, ctrl:"gia", tag:"gia" }
+];
+
+let activeCourse = "all";
+let activeType = "all";
+let query = "";
+
+function renderChart() {
+  const el = document.getElementById("zeChart");
+  const maxZe = 35;
+  el.innerHTML = Object.entries(semMeta).map(([s, m]) => {
+    const pct = Math.round((m.ze / maxZe) * 100);
+    return `
+      <div class="bar-col" onclick="jumpCourse(${Math.ceil(s/2)})" title="Семестр ${s}: ${m.ze} ЗЕ, ${m.aud} ч/нед">
+        <div class="bar-val">${m.ze}</div>
+        <div class="bar-fill" style="height:${pct}%"></div>
+        <div class="bar-lbl">${s} сем</div>
+      </div>`;
+  }).join("");
+}
+
+window.jumpCourse = (c) => {
+  activeCourse = String(c);
+  document.querySelectorAll("#courseFilters .btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.course === activeCourse);
+  });
+  renderGrid();
+};
+
+function ctrlBadge(ctrl) {
+  if (ctrl === "exam") return `<span class="badge b-exam">Экзамен</span>`;
+  if (ctrl === "diff") return `<span class="badge b-diff">Дифф. зачет</span>`;
+  if (ctrl === "pass") return `<span class="badge b-pass">Зачет</span>`;
+  if (ctrl === "gia")  return `<span class="badge b-gia">Защита ВКР</span>`;
+  return "";
+}
+
+function tagBadge(tag) {
+  if (tag === "prac") return `<span class="badge b-prac">Практика</span>`;
+  if (tag === "choice") return `<span class="badge b-choice">Выбор / Электив</span>`;
+  if (tag === "fac") return `<span class="badge b-fac">Факультатив</span>`;
+  return "";
+}
+
+function renderGrid() {
+  const grid = document.getElementById("semGrid");
+  const q = query.trim().toLowerCase();
+  let html = "";
+
+  for (let s = 1; s <= 8; s++) {
+    const course = Math.ceil(s / 2);
+    if (activeCourse !== "all" && String(course) !== activeCourse) continue;
+
+    const items = data.filter(d => {
+      if (d.s !== s) return false;
+      if (activeType === "exam" && d.ctrl !== "exam") return false;
+      if (activeType === "cw" && !d.cw) return false;
+      if (activeType === "prac" && d.tag !== "prac" && d.tag !== "gia") return false;
+      if (activeType === "choice" && d.tag !== "choice" && d.tag !== "fac") return false;
+      if (q && !(d.name.toLowerCase().includes(q) || d.code.toLowerCase().includes(q) || d.dept.toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    if (items.length === 0) continue;
+    const m = semMeta[s];
+
+    html += `
+      <div class="sem-card">
+        <div class="sem-head">
+          <div class="sem-title">${course} курс • ${s} семестр <span style="color:var(--muted);font-weight:400;font-size:0.82rem">(${m.weeks} нед)</span></div>
+          <div class="sem-stats">
+            <span class="stat-chip"><b>${m.ze}</b> ЗЕ</span>
+            <span class="stat-chip"><b>${m.aud}</b> ч/нед</span>
+            <span class="stat-chip">СРС <b>${m.srs}</b>ч</span>
+            <span class="stat-chip">Экз:<b>${m.exams}</b> Дифф:<b>${m.diffs}</b> Зач:<b>${m.pass}</b></span>
+          </div>
+        </div>
+        <div class="subj-list">
+          ${items.map(d => `
+            <div class="subj">
+              <div class="subj-top">
+                <div>
+                  <span class="subj-code">${d.code}</span>
+                  <span class="subj-name">${d.name}</span>
+                </div>
+                <div class="badges">
+                  ${tagBadge(d.tag)}
+                  ${d.cw ? `<span class="badge b-cw">${d.cw}</span>` : ""}
+                  ${ctrlBadge(d.ctrl)}
+                </div>
+              </div>
+              <div class="subj-meta">
+                <div class="hours-pills">
+                  <span class="hp">В неделю (Л-ЛР-ПЗ): <b>${d.w}</b></span>
+                  <span class="hp">СРС: <b>${d.srs}ч</b></span>
+                  <span class="hp">Всего: <b>${d.ze} ЗЕ / ${d.h}ч</b></span>
+                </div>
+                <div class="dept">Каф. ${d.dept}</div>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  grid.innerHTML = html || `<div class="empty">Ничего не найдено по заданным фильтрам</div>`;
+}
+
+document.getElementById("search").addEventListener("input", e => { query = e.target.value; renderGrid(); });
+document.getElementById("courseFilters").addEventListener("click", e => {
+  if (!e.target.classList.contains("btn")) return;
+  activeCourse = e.target.dataset.course;
+  document.querySelectorAll("#courseFilters .btn").forEach(b => b.classList.remove("active"));
+  e.target.classList.add("active");
+  renderGrid();
+});
+document.getElementById("typeFilters").addEventListener("click", e => {
+  if (!e.target.classList.contains("btn")) return;
+  activeType = e.target.dataset.type;
+  document.querySelectorAll("#typeFilters .btn").forEach(b => b.classList.remove("active"));
+  e.target.classList.add("active");
+  renderGrid();
+});
+
+renderChart();
+renderGrid();
+</script>
+</body>
+</html>

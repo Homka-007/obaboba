@@ -1,5 +1,5 @@
-const CACHE_NAME = 'stab-app-v1';
-const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'stab-app-v2';
+const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './plan.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
