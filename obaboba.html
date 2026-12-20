@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f1318" />
+  <title>ОБАБОБА ОС v2.077 — Аварийный пульт</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      background: #0b0f14;
+      color: #e6ecf5;
+      padding: 16px 14px 48px;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid #263040;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 1.15rem; color: #4ea8de; letter-spacing: 0.03em; }
+    .back-btn {
+      display: inline-block;
+      padding: 7px 12px;
+      background: #171c24;
+      color: #e6ecf5;
+      border: 1px solid #4ea8de;
+      border-radius: 8px;
+      text-decoration: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .card {
+      background: #141922;
+      border: 1px solid #263040;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card h2 {
+      font-size: 0.98rem;
+      color: #93c5fd;
+      margin-bottom: 8px;
+    }
+    .muted { color: #8b9bb4; font-size: 0.84rem; }
+
+    /* Arena */
+    .arena {
+      position: relative;
+      height: 155px;
+      background: #0d1117;
+      border: 1px dashed #2c3545;
+      border-radius: 10px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    #panic-btn {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      padding: 12px 18px;
+      border: 2px solid #ff4d6d;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #c9184a, #ff4d6d);
+      color: #fff;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 0.88rem;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 0 18px rgba(255, 77, 109, 0.35);
+      transition: left 0.14s ease, top 0.14s ease;
+    }
+    .bar-wrap {
+      margin-top: 10px;
+      height: 10px;
+      background: #0d1117;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid #263040;
+      display: none;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #48bb78;
+      transition: width 0.2s linear;
+    }
+    .result-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #1a222d;
+      border-left: 3px solid #ed8936;
+      font-size: 0.86rem;
+      min-height: 42px;
+    }
+
+    /* Excuse generator */
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button.cmd {
+      font-family: inherit;
+      font-size: 0.83rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid #2c3545;
+      background: #1d2532;
+      color: #e6ecf5;
+      cursor: pointer;
+    }
+    button.cmd:hover { border-color: #4ea8de; }
+    button.cmd.accent {
+      background: #2574a9;
+      border-color: #4ea8de;
+      font-weight: 700;
+    }
+
+    /* Clicker */
+    .miner-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    #core-btn {
+      padding: 16px 22px;
+      border-radius: 12px;
+      border: 2px solid #4ea8de;
+      background: #122030;
+      color: #7dd3fc;
+      font-family: inherit;
+      font-weight: 800;
+      font-size: 1rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    #core-btn:active { transform: scale(0.95); }
+    .stats-mini { font-size: 0.9rem; }
+    .stats-mini strong { color: #48bb78; font-size: 1.15rem; }
+
+    /* Terminal */
+    .term {
+      background: #07090c;
+      border: 1px solid #263040;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.79rem;
+      color: #8ce99a;
+      height: 150px;
+      overflow-y: auto;
+    }
+    .term div { margin-bottom: 4px; }
+    .term .warn { color: #ffa94d; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>[ОБЪЕКТ: ОБАБОБА-2077]</h1>
+        <div class="muted">Сверхсекретный модуль прокрастинации · uptime: на честном слове</div>
+      </div>
+      <a class="back-btn" href="./">← Назад в трекер</a>
+    </div>
+
+    <!-- 1. Runaway button -->
+    <div class="card">
+      <h2>1. Аварийный протокол «Сдать всё автоматом»</h2>
+      <div class="muted" id="panic-hint">Внимание: кнопка защищена античитом кафедры. Попробуй нажать.</div>
+      <div class="arena" id="arena">
+        <button id="panic-btn" type="button">🔥 СДАТЬ СЕССИЮ АВТОМАТОМ</button>
+      </div>
+      <div class="bar-wrap" id="scan-wrap"><div class="bar-fill" id="scan-bar"></div></div>
+      <div class="result-box" id="panic-result">Ожидание смельчака...</div>
+    </div>
+
+    <!-- 2. Excuse generator -->
+    <div class="card">
+      <h2>2. Генератор солидных отмазок (ГОСТ-777)</h2>
+      <div class="muted">Выбери адресата — система соберёт научно-убедительное оправдание:</div>
+      <div class="btn-row">
+        <button class="cmd accent" type="button" data-cat="prof">Преподу</button>
+        <button class="cmd" type="button" data-cat="friend">Другу в 02:30 ночи</button>
+        <button class="cmd" type="button" data-cat="self">Себе (почему не спал)</button>
+        <button class="cmd" type="button" id="copy-excuse">📋 Скопировать</button>
+      </div>
+      <div class="result-box" id="excuse-box">Нажми на любую категорию выше.</div>
+    </div>
+
+    <!-- 3. Clicker -->
+    <div class="card">
+      <h2>3. Майнер баллов БРС и выживания</h2>
+      <div class="miner-row">
+        <button id="core-btn" type="button">⚡ ТАПНУТЬ ОБАБОБУ</button>
+        <div class="stats-mini">
+          <div>Намайнено: <strong id="score-val">0</strong> у.е.</div>
+          <div class="muted" id="rank-val">Ранг: Первооткрыватель холодильника</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Logs -->
+    <div class="card">
+      <h2>4. Логи ядра</h2>
+      <div class="term" id="term"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const term = document.getElementById('term');
+      function log(msg, isWarn) {
+        const t = new Date().toTimeString().slice(0, 8);
+        const line = document.createElement('div');
+        if (isWarn) line.className = 'warn';
+        line.textContent = `[${t}] ${msg}`;
+        term.appendChild(line);
+        term.scrollTop = term.scrollHeight;
+      }
+
+      log('Инициализация ОБАБОБА ОС...');
+      log('Проверка 1/3 полки холодильника: статус — загадочный.');
+
+      // 1. Runaway button
+      const arena = document.getElementById('arena');
+      const pBtn = document.getElementById('panic-btn');
+      const pHint = document.getElementById('panic-hint');
+      const pRes = document.getElementById('panic-result');
+      const scanWrap = document.getElementById('scan-wrap');
+      const scanBar = document.getElementById('scan-bar');
+
+      const taunts = [
+        'Не так быстро, второкурсник.',
+        'Ошибка: сначала допуск по вышмату.',
+        'Кнопка ушла на перекур с техником.',
+        'Последнее китайское предупреждение...'
+      ];
+      const verdicts = [
+        'СКАН ЗАВЕРШЁН (99%): автомат отклонён. Обнаружена нехватка белка и 3 неразобранных билета.',
+        'СКАН ЗАВЕРШЁН (99%): сервер зачётки упал от наглости. Рекомендация — сварить гречки и лечь до 00:30.',
+        'СКАН ЗАВЕРШЁН (99%): вам выдан условный автомат на 0.0001 секунды. Уже сгорел.',
+        'СКАН ЗАВЕРШЁН (99%): нейросеть проанализировала глаза и сама вызвала вам сон. Отбой!'
+      ];
+
+      let dodges = 0;
+      let scanning = false;
+
+      function moveButton() {
+        const aw = arena.clientWidth;
+        const ah = arena.clientHeight;
+        const bw = pBtn.offsetWidth;
+        const bh = pBtn.offsetHeight;
+        const maxX = Math.max(10, aw - bw - 12);
+        const maxY = Math.max(10, ah - bh - 12);
+        const x = 6 + Math.random() * maxX;
+        const y = 6 + Math.random() * maxY;
+        pBtn.style.transform = 'none';
+        pBtn.style.left = x + 'px';
+        pBtn.style.top = y + 'px';
+      }
+
+      const canHover = window.matchMedia('(hover: hover)').matches;
+      pBtn.addEventListener('mouseenter', () => {
+        if (canHover && !scanning && dodges < 4) {
+          pHint.textContent = taunts[dodges % taunts.length];
+          dodges++;
+          moveButton();
+          log('Попытка халявы перехвачена (' + dodges + '/4).', true);
+        }
+      });
+
+      pBtn.addEventListener('click', () => {
+        if (scanning) return;
+        if (dodges < 4) {
+          pHint.textContent = taunts[dodges % taunts.length];
+          dodges++;
+          moveButton();
+          log('Кнопка уклонилась (' + dodges + '/4).', true);
+          return;
+        }
+        scanning = true;
+        pHint.textContent = 'Ладно, поймал. Запускаем сканирование зачётки...';
+        scanWrap.style.display = 'block';
+        scanBar.style.width = '0%';
+        let pct = 0;
+        log('Запуск нейро-скана зачётки...');
+        const timer = setInterval(() => {
+          pct += 14;
+          scanBar.style.width = Math.min(pct, 99) + '%';
+          if (pct >= 99) {
+            clearInterval(timer);
+            const v = verdicts[Math.floor(Math.random() * verdicts.length)];
+            pRes.textContent = v;
+            log(v, true);
+            dodges = 0;
+            scanning = false;
+            pBtn.style.left = '50%';
+            pBtn.style.top = '50%';
+            pBtn.style.transform = 'translate(-50%, -50%)';
+          }
+        }, 180);
+      });
+
+      // 2. Excuses
+      const excuses = {
+        prof: [
+          'Ввиду аномальной задержки пакетного маршрута от общежития до кафедры я временно перешёл в режим офлайн-компиляции материала.',
+          'Моя лабораторная работа полностью готова, но находится в состоянии квантовой суперпозиции на флешке до момента её подключения к проектору.',
+          'Согласно закону сохранения энергии, вчера я потратил весь ресурс на понимание первой производной, поэтому вторую доношу сегодня.'
+        ],
+        friend: [
+          'Бро, у меня критический рефакторинг режима сна, сервер закрывается через 3 минуты. Продолжим утром, если я проснусь.',
+          'Я бы ответил на этот мем, но мне в системе поставили красный блок на чат. Это не я, это координатор.',
+          'Ушёл в спящий режим. Если после 00:00 я ещё онлайн — значит, это бот или галлюцинация.'
+        ],
+        self: [
+          'Технически, если я не смотрел на часы, то сейчас всё ещё «ранний вечер».',
+          'Это не прокрастинация, а фоновая дефрагментация нейронных связей перед вышматом.',
+          'Пойду поем гречки — говорят, там железо, а железному человеку сон не указ (шутка, указ).'
+        ]
+      };
+
+      const excuseBox = document.getElementById('excuse-box');
+      document.querySelectorAll('button[data-cat]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const list = excuses[btn.dataset.cat];
+          const text = list[Math.floor(Math.random() * list.length)];
+          excuseBox.textContent = text;
+          log('Сгенерирована отмазка [' + btn.textContent + '].');
+        });
+      });
+
+      document.getElementById('copy-excuse').addEventListener('click', async () => {
+        const txt = excuseBox.textContent;
+        try {
+          await navigator.clipboard.writeText(txt);
+          log('Отмазка скопирована в буфер.');
+        } catch {
+          log('Не удалось скопировать автоматически.', true);
+        }
+      });
+
+      // 3. Clicker
+      let score = 0;
+      const scoreVal = document.getElementById('score-val');
+      const rankVal = document.getElementById('rank-val');
+      const ranks = [
+        [0, 'Ранг: Первооткрыватель холодильника'],
+        [5, 'Ачивка: Открыл методичку и вздохнул'],
+        [15, 'Ачивка: Выжил на красной чечевице'],
+        [30, 'Ачивка: Лёг спать до часа ночи (легендарно)'],
+        [60, 'Ачивка: Повелитель ОБАБОБЫ 2 курса']
+      ];
+
+      document.getElementById('core-btn').addEventListener('click', () => {
+        score++;
+        scoreVal.textContent = score;
+        for (const [lim, title] of ranks) {
+          if (score === lim) {
+            rankVal.textContent = title;
+            log('НОВОЕ ДОСТИЖЕНИЕ: ' + title, true);
+          }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
