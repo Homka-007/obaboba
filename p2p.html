@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f1318" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Устройства и P2P — Система стабилизации</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <style>
+    :root {
+      --bg: #0f1318;
+      --surface: #171c24;
+      --surface-2: #1f2631;
+      --border: #2c3545;
+      --text: #e6ecf5;
+      --muted: #93a1b5;
+      --accent: #4ea8de;
+      --accent-soft: rgba(78, 168, 222, 0.14);
+      --green: #48bb78;
+      --green-soft: rgba(72, 187, 120, 0.14);
+      --amber: #ed8936;
+      --amber-soft: rgba(237, 137, 54, 0.14);
+      --red: #f56565;
+      --red-soft: rgba(245, 101, 101, 0.14);
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+      padding-bottom: 48px;
+    }
+
+    .container { max-width: 820px; margin: 0 auto; }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    h1 { font-size: 1.25rem; font-weight: 700; }
+    .subtitle { font-size: 0.85rem; color: var(--muted); }
+
+    a.btn-link, button {
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      text-decoration: none;
+      transition: 0.15s ease;
+    }
+    a.btn-link:hover, button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.danger {
+      border-color: var(--red);
+      color: var(--red);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-green { background: var(--green-soft); color: var(--green); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-red { background: var(--red-soft); color: var(--red); }
+    .badge-muted { background: var(--surface-2); color: var(--muted); }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .dot.offline { background: var(--muted); }
+
+    .dev-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .dev-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .dev-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 180px;
+      flex: 1;
+    }
+
+    .dev-name { font-weight: 600; font-size: 0.94rem; }
+    .dev-meta { font-size: 0.78rem; color: var(--muted); }
+
+    .dev-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .field-input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+
+    .form-row {
+      margin-bottom: 10px;
+    }
+    .form-row label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .callout {
+      padding: 10px 12px;
+      border-left: 3px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 0 8px 8px 0;
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+    .callout.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+    .callout.err {
+      border-left-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .chat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      min-height: 150px;
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 10px 0;
+    }
+
+    .msg {
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      max-width: 88%;
+      word-break: break-word;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+    }
+    .msg.peer {
+      align-self: flex-start;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .msg.sys {
+      align-self: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: transparent;
+      padding: 2px 6px;
+    }
+    .msg a { color: #7dd3fc; font-weight: 600; }
+
+    .send-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .send-row input[type="text"] { flex: 1; min-width: 180px; }
+
+    .progress-bar {
+      width: 100%;
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--green);
+      width: 0%;
+      transition: width 0.15s;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Устройства и прямая связь (P2P)</h1>
+        <div class="subtitle">Список твоих открытых устройств через Gist · передача текста и файлов напрямую</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <a href="./" class="btn-link" style="border-color: var(--accent);">← Назад в трекер</a>
+      </div>
+    </header>
+
+    <!-- SETUP / CONFIG -->
+    <div id="setup-card" class="card">
+      <details id="cfg-details">
+        <summary id="cfg-summary">Настройки подключения (подхватываются из трекера)</summary>
+        <div style="margin-top:12px;">
+          <div class="form-row">
+            <label for="cfg-name">Имя этого устройства</label>
+            <input type="text" id="cfg-name" class="field-input" placeholder="Например: Ноут Win10 или Android" />
+          </div>
+          <div class="form-row">
+            <label for="cfg-token">GitHub Classic Token (scope: gist)</label>
+            <input type="password" id="cfg-token" class="field-input" placeholder="ghp_..." autocomplete="off" />
+          </div>
+          <div class="form-row">
+            <label for="cfg-gist">Gist ID (тот же, что у трекера)</label>
+            <input type="text" id="cfg-gist" class="field-input" placeholder="ID из ссылки на Gist" />
+          </div>
+          <div class="form-row" style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="text" id="cfg-bundle" class="field-input" style="flex:1; min-width:180px;" placeholder="Или вставь строку STABSYNC:..." />
+            <button type="button" id="cfg-apply-bundle">Применить строку</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; font-size:0.86rem; margin:10px 0; cursor:pointer;">
+            <input type="checkbox" id="cfg-auto-accept" checked style="width:16px; height:16px; accent-color:var(--accent);" />
+            Автоматически принимать входящие подключения от моих устройств
+          </label>
+          <button type="button" id="cfg-save" class="primary">Сохранить и подключиться к списку</button>
+        </div>
+      </details>
+    </div>
+
+    <!-- DEVICES LIST -->
+    <div class="card">
+      <h2>
+        <span>Список устройств</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="poll-badge" class="badge badge-muted">Ожидание</span>
+          <button type="button" id="refresh-btn">↻ Обновить</button>
+        </div>
+      </h2>
+      <div class="muted" id="my-device-info"></div>
+      <div id="status-banner" class="callout hidden"></div>
+      <div id="dev-list" class="dev-list"></div>
+    </div>
+
+    <!-- INCOMING REQUEST (when auto-accept is OFF) -->
+    <div id="incoming-card" class="card hidden" style="border-color: var(--accent);">
+      <h2>Входящий запрос на связь</h2>
+      <p id="incoming-text" class="muted" style="margin-bottom:10px;"></p>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="incoming-accept" class="primary">Принять</button>
+        <button type="button" id="incoming-reject" class="danger">Отклонить</button>
+      </div>
+    </div>
+
+    <!-- ACTIVE P2P SESSION -->
+    <div id="p2p-card" class="card hidden">
+      <h2>
+        <span id="peer-title">Прямое соединение</span>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span id="conn-badge" class="badge badge-amber">Подключение…</span>
+          <button type="button" id="disconnect-btn" class="danger">Отключить</button>
+        </div>
+      </h2>
+      <div id="conn-hint" class="muted"></div>
+
+      <div id="chat-box" class="chat-box"></div>
+
+      <div class="send-row">
+        <input type="text" id="msg-input" class="field-input" placeholder="Сообщение (улетит напрямую)…" disabled />
+        <button type="button" id="msg-send" class="primary" disabled>Отправить</button>
+        <button type="button" id="file-btn" disabled>📎 Файл</button>
+        <input type="file" id="file-input" class="hidden" />
+      </div>
+
+      <div id="xfer-wrap" class="hidden" style="margin-top:8px;">
+        <div id="xfer-label" class="muted" style="font-size:0.8rem;"></div>
+        <div class="progress-bar"><div id="xfer-fill" class="progress-fill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const SYNC_CFG_KEY = 'stabilization_sync_cfg_v1';
+      const DEV_ID_KEY = 'p2p_device_id_v1';
+      const AUTO_ACCEPT_KEY = 'p2p_auto_accept_v1';
+      const FILE_PREFIX = 'p2p-dev-';
+      const FILE_SUFFIX = '.json';
+      const ONLINE_TTL_MS = 65000;
+      const HEARTBEAT_MS = 20000;
+      const POLL_IDLE_MS = 6000;
+      const POLL_WAIT_MS = 3000;
+      const SIGNAL_TTL_MS = 90000;
+      const CHUNK_SIZE = 16384;
+
+      const ICE_SERVERS = [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' }
+      ];
+
+      function safeGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
+      function safeSet(k, v) { try { localStorage.setItem(k, v); } catch {} }
+
+      function guessDeviceName() {
+        const ua = navigator.userAgent || '';
+        if (/Android/i.test(ua)) return 'Android';
+        if (/iPhone|iPad/i.test(ua)) return 'iOS';
+        if (/Linux/i.test(ua)) return 'Linux';
+        if (/Windows/i.test(ua)) return 'Windows';
+        return 'Браузер';
+      }
+
+      function getDeviceId() {
+        let id = safeGet(DEV_ID_KEY);
+        if (!id || !/^[a-z0-9]{6,16}$/i.test(id)) {
+          const bytes = new Uint8Array(4);
+          crypto.getRandomValues(bytes);
+          id = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+          safeSet(DEV_ID_KEY, id);
+        }
+        return id;
+      }
+
+      function extractGistId(input) {
+        if (typeof input !== 'string') return '';
+        const s = input.trim();
+        const m = s.match(/gist\.github\.com\/(?:[^/]+\/)?([a-f0-9]{20,64})/i);
+        if (m) return m[1];
+        return /^[a-f0-9]{20,64}$/i.test(s) ? s : '';
+      }
+
+      function decodeUtf8Base64(b64) {
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        return new TextDecoder().decode(bytes);
+      }
+
+      function loadCfg() {
+        try {
+          const raw = JSON.parse(safeGet(SYNC_CFG_KEY) || '{}');
+          return {
+            token: raw.token || '',
+            gistId: raw.gistId || '',
+            deviceName: raw.deviceName || guessDeviceName()
+          };
+        } catch {
+          return { token: '', gistId: '', deviceName: guessDeviceName() };
+        }
+      }
+
+      function saveCfg(cfg) {
+        safeSet(SYNC_CFG_KEY, JSON.stringify(cfg));
+      }
+
+      const myId = getDeviceId();
+      const myFileName = `${FILE_PREFIX}${myId}${FILE_SUFFIX}`;
+      let cfg = loadCfg();
+      let autoAccept = safeGet(AUTO_ACCEPT_KEY) !== '0';
+
+      // Signaling state kept in my own Gist file
+      let mySignals = {}; // targetDeviceId -> { id, type, replyTo?, sdp, at }
+      let lastHeartbeatAt = 0;
+      let pollTimer = null;
+      let isPolling = false;
+      let devices = []; // array of { id, fileName, name, seenAt, signals }
+
+      // WebRTC state
+      let pc = null;
+      let dc = null;
+      let peerId = null;
+      let peerName = '';
+      let activeOfferId = null;
+      let connectTimer = null;
+      let pendingIncoming = null; // { fromId, fromName, sig }
+      const seenSignalIds = new Set();
+
+      // Incoming file transfer state
+      let rxFile = null; // { id, name, size, mime, received, chunks }
+
+      // UI refs
+      const bannerEl = document.getElementById('status-banner');
+      const devListEl = document.getElementById('dev-list');
+      const pollBadge = document.getElementById('poll-badge');
+      const p2pCard = document.getElementById('p2p-card');
+      const connBadge = document.getElementById('conn-badge');
+      const connHint = document.getElementById('conn-hint');
+      const chatBox = document.getElementById('chat-box');
+      const msgInput = document.getElementById('msg-input');
+      const msgSend = document.getElementById('msg-send');
+      const fileBtn = document.getElementById('file-btn');
+      const fileInput = document.getElementById('file-input');
+      const xferWrap = document.getElementById('xfer-wrap');
+      const xferLabel = document.getElementById('xfer-label');
+      const xferFill = document.getElementById('xfer-fill');
+
+      function showBanner(text, kind) {
+        if (!text) {
+          bannerEl.classList.add('hidden');
+          return;
+        }
+        bannerEl.textContent = text;
+        bannerEl.className = 'callout' + (kind ? ' ' + kind : '');
+      }
+
+      function setPollBadge(text, cls) {
+        pollBadge.textContent = text;
+        pollBadge.className = 'badge ' + cls;
+      }
+
+      function renderMyInfo() {
+        const el = document.getElementById('my-device-info');
+        el.textContent = `Это устройство: ${cfg.deviceName} (ID: ${myId})`;
+      }
+
+      function fillCfgInputs() {
+        document.getElementById('cfg-name').value = cfg.deviceName;
+        document.getElementById('cfg-token').value = cfg.token;
+        document.getElementById('cfg-gist').value = cfg.gistId;
+        document.getElementById('cfg-auto-accept').checked = autoAccept;
+        if (!cfg.token || !cfg.gistId) {
+          document.getElementById('cfg-details').open = true;
+        }
+        renderMyInfo();
+      }
+
+      // ================= GIST API =================
+
+      function apiError(status) {
+        if (status === 401) return 'Ошибка 401: неверный токен GitHub.';
+        if (status === 403) return 'Ошибка 403: нет прав gist или лимит запросов API.';
+        if (status === 404) return 'Ошибка 404: Gist не найден (проверь ID и токен).';
+        return 'Ошибка GitHub API: HTTP ' + status;
+      }
+
+      function cleanupOldSignals() {
+        const now = Date.now();
+        Object.keys(mySignals).forEach(k => {
+          if (!mySignals[k] || now - (mySignals[k].at || 0) > SIGNAL_TTL_MS) {
+            delete mySignals[k];
+          }
+        });
+      }
+
+      async function writeMyFile() {
+        if (!cfg.token || !cfg.gistId) return;
+        cleanupOldSignals();
+        const payload = {
+          id: myId,
+          name: cfg.deviceName || guessDeviceName(),
+          seenAt: Date.now(),
+          signals: mySignals
+        };
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token.trim(),
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: {
+              [myFileName]: { content: JSON.stringify(payload) }
+            }
+          })
+        });
+        if (!res.ok) throw new Error(apiError(res.status));
+        lastHeartbeatAt = Date.now();
+      }
+
+      async function deleteDeviceFile(fileName) {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+          method: 'PATCH',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token.trim(),
+            'Accept': 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            files: { [fileName]: null }
+          })
+        });
+        if (!res.ok) throw new Error(apiError(res.status));
+      }
+
+      async function readAllDevices() {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.gistId)}`, {
+          cache: 'no-store',
+          headers: {
+            'Authorization': 'Bearer ' + cfg.token.trim(),
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (!res.ok) throw new Error(apiError(res.status));
+        const gist = await res.json();
+        const files = gist.files || {};
+        const list = [];
+
+        Object.keys(files).forEach(fname => {
+          if (!fname.startsWith(FILE_PREFIX) || !fname.endsWith(FILE_SUFFIX)) return;
+          const f = files[fname];
+          if (!f || !f.content) return;
+          try {
+            const parsed = JSON.parse(f.content);
+            if (!parsed || typeof parsed.id !== 'string') return;
+            if (parsed.id === myId) return;
+            list.push({
+              id: parsed.id,
+              fileName: fname,
+              name: typeof parsed.name === 'string' ? parsed.name.slice(0, 40) : parsed.id,
+              seenAt: Number(parsed.seenAt) || 0,
+              signals: parsed.signals && typeof parsed.signals === 'object' ? parsed.signals : {}
+            });
+          } catch {
+            // skip malformed device file
+          }
+        });
+
+        const now = Date.now();
+        list.sort((a, b) => {
+          const aOn = now - a.seenAt < ONLINE_TTL_MS ? 1 : 0;
+          const bOn = now - b.seenAt < ONLINE_TTL_MS ? 1 : 0;
+          if (aOn !== bOn) return bOn - aOn;
+          return b.seenAt - a.seenAt;
+        });
+        return list;
+      }
+
+      function formatAgo(ts) {
+        if (!ts) return 'давно';
+        const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+        if (sec < 60) return `${sec} сек назад`;
+        const min = Math.round(sec / 60);
+        if (min < 60) return `${min} мин назад`;
+        const hr = Math.round(min / 60);
+        if (hr < 24) return `${hr} ч назад`;
+        return new Date(ts).toLocaleDateString('ru-RU');
+      }
+
+      function renderDevices() {
+        devListEl.innerHTML = '';
+        if (!cfg.token || !cfg.gistId) {
+          const m = document.createElement('div');
+          m.className = 'muted';
+          m.textContent = 'Сначала укажи GitHub Token и Gist ID выше (или открой ту же ссылку в браузере, где уже настроен трекер).';
+          devListEl.appendChild(m);
+          return;
+        }
+
+        if (!devices.length) {
+          const m = document.createElement('div');
+          m.className = 'muted';
+          m.textContent = 'Пока нет других устройств. Открой эту же страницу (p2p.html) на телефоне или другом ноуте — оно появится здесь через несколько секунд.';
+          devListEl.appendChild(m);
+          return;
+        }
+
+        const now = Date.now();
+        devices.forEach(dev => {
+          const online = now - dev.seenAt < ONLINE_TTL_MS;
+          const isConnectedPeer = peerId === dev.id && dc && dc.readyState === 'open';
+
+          const row = document.createElement('div');
+          row.className = 'dev-row';
+
+          const info = document.createElement('div');
+          info.className = 'dev-info';
+
+          const dot = document.createElement('span');
+          dot.className = 'dot ' + (online ? 'online' : 'offline');
+
+          const textWrap = document.createElement('div');
+          const nameEl = document.createElement('div');
+          nameEl.className = 'dev-name';
+          nameEl.textContent = dev.name;
+
+          const metaEl = document.createElement('div');
+          metaEl.className = 'dev-meta';
+          metaEl.textContent = (online ? 'В сети' : 'Офлайн') + ` · ID: ${dev.id} · ${formatAgo(dev.seenAt)}`;
+
+          textWrap.append(nameEl, metaEl);
+          info.append(dot, textWrap);
+
+          const actions = document.createElement('div');
+          actions.className = 'dev-actions';
+
+          if (isConnectedPeer) {
+            const b = document.createElement('span');
+            b.className = 'badge badge-green';
+            b.textContent = 'Подключено';
+            actions.appendChild(b);
+          } else if (online) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'primary';
+            btn.textContent = peerId === dev.id && pc ? 'Подключение…' : 'Подключиться';
+            btn.disabled = Boolean(pc);
+            btn.onclick = () => startOutgoingCall(dev);
+            actions.appendChild(btn);
+          } else {
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'danger';
+            delBtn.textContent = 'Удалить из списка';
+            delBtn.onclick = async () => {
+              if (!confirm(`Удалить старое устройство «${dev.name}» из списка?`)) return;
+              try {
+                await deleteDeviceFile(dev.fileName);
+                await pollOnce();
+              } catch (err) {
+                showBanner(err.message, 'err');
+              }
+            };
+            actions.appendChild(delBtn);
+          }
+
+          row.append(info, actions);
+          devListEl.appendChild(row);
+        });
+      }
+
+      // ================= WEBRTC =================
+
+      function addChatMsg(kind, text) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + kind;
+        div.textContent = text;
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return div;
+      }
+
+      function addFileLink(kind, fileName, size, url) {
+        const div = document.createElement('div');
+        div.className = 'msg ' + kind;
+        const label = document.createElement('div');
+        label.textContent = `Файл (${formatBytes(size)}): `;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        a.textContent = fileName;
+        div.append(label, a);
+        chatBox.appendChild(div);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      function formatBytes(n) {
+        if (n < 1024) return n + ' Б';
+        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' КБ';
+        return (n / (1024 * 1024)).toFixed(2) + ' МБ';
+      }
+
+      function setConnectedUi(connected) {
+        msgInput.disabled = !connected;
+        msgSend.disabled = !connected;
+        fileBtn.disabled = !connected;
+      }
+
+      function closeConnection(reasonText) {
+        clearTimeout(connectTimer);
+        connectTimer = null;
+        activeOfferId = null;
+        rxFile = null;
+        xferWrap.classList.add('hidden');
+        if (dc) {
+          try { dc.close(); } catch {}
+          dc = null;
+        }
+        if (pc) {
+          try { pc.close(); } catch {}
+          pc = null;
+        }
+        peerId = null;
+        peerName = '';
+        setConnectedUi(false);
+        if (reasonText) {
+          connBadge.textContent = 'Отключено';
+          connBadge.className = 'badge badge-muted';
+          connHint.textContent = reasonText;
+          addChatMsg('sys', reasonText);
+        } else {
+          p2pCard.classList.add('hidden');
+        }
+        renderDevices();
+      }
+
+      function waitForIce(peerConn, timeoutMs) {
+        if (peerConn.iceGatheringState === 'complete') return Promise.resolve();
+        return new Promise((resolve) => {
+          let done = false;
+          const finish = () => {
+            if (done) return;
+            done = true;
+            clearTimeout(timer);
+            peerConn.removeEventListener('icegatheringstatechange', onChange);
+            resolve();
+          };
+          const onChange = () => {
+            if (peerConn.iceGatheringState === 'complete') finish();
+          };
+          const timer = setTimeout(finish, timeoutMs);
+          peerConn.addEventListener('icegatheringstatechange', onChange);
+        });
+      }
+
+      function createPeerConnection(targetDev) {
+        peerId = targetDev.id;
+        peerName = targetDev.name;
+        chatBox.innerHTML = '';
+        p2pCard.classList.remove('hidden');
+        document.getElementById('peer-title').textContent = `Связь с: ${peerName}`;
+        connBadge.textContent = 'Соединение…';
+        connBadge.className = 'badge badge-amber';
+        connHint.textContent = 'Обмен адресами через Gist и попытка прямого подключения…';
+        setConnectedUi(false);
+        renderDevices();
+
+        const conn = new RTCPeerConnection({ iceServers: ICE_SERVERS });
+
+        conn.onconnectionstatechange = () => {
+          if (conn !== pc) return;
+          if (conn.connectionState === 'connected') {
+            clearTimeout(connectTimer);
+            connBadge.textContent = 'Подключено (P2P)';
+            connBadge.className = 'badge badge-green';
+            connHint.textContent = 'Трафик идёт напрямую между устройствами.';
+            renderDevices();
+          } else if (conn.connectionState === 'failed') {
+            closeConnection('Не удалось пробить прямое соединение (строгий NAT / закрытая сеть без TURN-сервера). Попробуй один общий Wi-Fi или раздачу интернета с телефона.');
+          } else if (conn.connectionState === 'disconnected') {
+            connBadge.textContent = 'Обрыв?';
+            connBadge.className = 'badge badge-amber';
+          } else if (conn.connectionState === 'closed') {
+            closeConnection('Соединение закрыто.');
+          }
+        };
+
+        clearTimeout(connectTimer);
+        connectTimer = setTimeout(() => {
+          if (pc === conn && (!dc || dc.readyState !== 'open')) {
+            closeConnection('Таймаут подключения (30 сек). Убедись, что страница открыта на втором устройстве, либо попробуй общую Wi-Fi сеть.');
+          }
+        }, 30000);
+
+        return conn;
+      }
+
+      function bindDataChannel(channel) {
+        dc = channel;
+        dc.binaryType = 'arraybuffer';
+
+        dc.onopen = () => {
+          clearTimeout(connectTimer);
+          connBadge.textContent = 'Подключено (P2P)';
+          connBadge.className = 'badge badge-green';
+          connHint.textContent = 'Прямой канал открыт — сообщения и файлы не проходят через GitHub.';
+          setConnectedUi(true);
+          addChatMsg('sys', `Подключено к «${peerName}»`);
+          // Clear spent signal from my file
+          if (peerId && mySignals[peerId]) {
+            delete mySignals[peerId];
+            writeMyFile().catch(() => {});
+          }
+          renderDevices();
+        };
+
+        dc.onclose = () => {
+          if (dc === channel) {
+            closeConnection('Второе устройство закрыло соединение.');
+          }
+        };
+
+        dc.onerror = () => {
+          addChatMsg('sys', 'Ошибка канала передачи данных.');
+        };
+
+        dc.onmessage = (e) => {
+          if (typeof e.data === 'string') {
+            let msg;
+            try { msg = JSON.parse(e.data); } catch { return; }
+            if (msg.kind === 'chat' && typeof msg.text === 'string') {
+              addChatMsg('peer', msg.text);
+            } else if (msg.kind === 'file-meta') {
+              rxFile = {
+                id: msg.id,
+                name: typeof msg.name === 'string' ? msg.name : 'file',
+                size: Number(msg.size) || 0,
+                mime: typeof msg.mime === 'string' ? msg.mime : 'application/octet-stream',
+                received: 0,
+                chunks: []
+              };
+              xferWrap.classList.remove('hidden');
+              xferLabel.textContent = `Приём: ${rxFile.name} (0%)`;
+              xferFill.style.width = '0%';
+            } else if (msg.kind === 'file-end' && rxFile && rxFile.id === msg.id) {
+              const blob = new Blob(rxFile.chunks, { type: rxFile.mime });
+              const url = URL.createObjectURL(blob);
+              addFileLink('peer', rxFile.name, rxFile.size, url);
+              xferWrap.classList.add('hidden');
+              rxFile = null;
+            }
+          } else if (e.data instanceof ArrayBuffer && rxFile) {
+            rxFile.chunks.push(e.data);
+            rxFile.received += e.data.byteLength;
+            const pct = rxFile.size > 0 ? Math.min(100, Math.round((rxFile.received / rxFile.size) * 100)) : 100;
+            xferLabel.textContent = `Приём: ${rxFile.name} (${pct}%)`;
+            xferFill.style.width = pct + '%';
+          }
+        };
+      }
+
+      async function startOutgoingCall(targetDev) {
+        if (pc) return;
+        try {
+          pc = createPeerConnection(targetDev);
+          const channel = pc.createDataChannel('transfer', { ordered: true });
+          bindDataChannel(channel);
+
+          const offer = await pc.createOffer();
+          await pc.setLocalDescription(offer);
+          await waitForIce(pc, 4000);
+
+          const sigId = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          activeOfferId = sigId;
+          seenSignalIds.add(sigId);
+          mySignals[targetDev.id] = {
+            id: sigId,
+            type: 'offer',
+            sdp: pc.localDescription.sdp,
+            at: Date.now()
+          };
+          await writeMyFile();
+          addChatMsg('sys', 'Приглашение отправлено, ждём ответа от устройства…');
+          schedulePoll(POLL_WAIT_MS);
+        } catch (err) {
+          closeConnection('Ошибка запуска подключения: ' + err.message);
+        }
+      }
+
+      async function acceptIncomingOffer(fromDev, sig) {
+        if (pc) closeConnection();
+        try {
+          pc = createPeerConnection(fromDev);
+          pc.ondatachannel = (e) => bindDataChannel(e.channel);
+
+          await pc.setRemoteDescription({ type: 'offer', sdp: sig.sdp });
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await waitForIce(pc, 4000);
+
+          const ansId = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+          seenSignalIds.add(ansId);
+          mySignals[fromDev.id] = {
+            id: ansId,
+            type: 'answer',
+            replyTo: sig.id,
+            sdp: pc.localDescription.sdp,
+            at: Date.now()
+          };
+          await writeMyFile();
+          addChatMsg('sys', 'Ответ отправлен, устанавливаем прямой канал…');
+        } catch (err) {
+          closeConnection('Ошибка ответа на подключение: ' + err.message);
+        }
+      }
+
+      function handleSignals() {
+        const now = Date.now();
+        for (const dev of devices) {
+          const sig = dev.signals && dev.signals[myId];
+          if (!sig || !sig.id || !sig.sdp) continue;
+          if (seenSignalIds.has(sig.id)) continue;
+          if (now - (sig.at || 0) > SIGNAL_TTL_MS) continue;
+
+          if (sig.type === 'answer' && pc && peerId === dev.id && activeOfferId && sig.replyTo === activeOfferId) {
+            seenSignalIds.add(sig.id);
+            pc.setRemoteDescription({ type: 'answer', sdp: sig.sdp }).catch(err => {
+              closeConnection('Ошибка применения ответа: ' + err.message);
+            });
+            addChatMsg('sys', 'Ответ получен, соединяемся напрямую…');
+          } else if (sig.type === 'offer' && !pc && !pendingIncoming) {
+            seenSignalIds.add(sig.id);
+            if (autoAccept) {
+              acceptIncomingOffer(dev, sig);
+            } else {
+              pendingIncoming = { fromDev: dev, sig };
+              document.getElementById('incoming-text').textContent = `Устройство «${dev.name}» (${dev.id}) хочет подключиться напрямую.`;
+              document.getElementById('incoming-card').classList.remove('hidden');
+            }
+          }
+        }
+      }
+
+      document.getElementById('incoming-accept').addEventListener('click', () => {
+        if (!pendingIncoming) return;
+        const { fromDev, sig } = pendingIncoming;
+        pendingIncoming = null;
+        document.getElementById('incoming-card').classList.add('hidden');
+        acceptIncomingOffer(fromDev, sig);
+      });
+
+      document.getElementById('incoming-reject').addEventListener('click', () => {
+        pendingIncoming = null;
+        document.getElementById('incoming-card').classList.add('hidden');
+      });
+
+      document.getElementById('disconnect-btn').addEventListener('click', () => closeConnection());
+
+      // ================= SEND TEXT & FILES =================
+
+      function sendChat() {
+        const txt = msgInput.value.trim();
+        if (!txt || !dc || dc.readyState !== 'open') return;
+        dc.send(JSON.stringify({ kind: 'chat', text: txt }));
+        addChatMsg('me', txt);
+        msgInput.value = '';
+      }
+
+      msgSend.addEventListener('click', sendChat);
+      msgInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendChat();
+      });
+
+      fileBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files[0];
+        fileInput.value = '';
+        if (!file || !dc || dc.readyState !== 'open') return;
+
+        const fileId = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+        dc.send(JSON.stringify({
+          kind: 'file-meta',
+          id: fileId,
+          name: file.name,
+          size: file.size,
+          mime: file.type || 'application/octet-stream'
+        }));
+
+        fileBtn.disabled = true;
+        xferWrap.classList.remove('hidden');
+        xferLabel.textContent = `Отправка: ${file.name} (0%)`;
+        xferFill.style.width = '0%';
+
+        try {
+          const buf = await file.arrayBuffer();
+          let offset = 0;
+          while (offset < buf.byteLength) {
+            if (!dc || dc.readyState !== 'open') throw new Error('Канал закрыт');
+            while (dc.bufferedAmount > 262144) {
+              await new Promise(r => setTimeout(r, 25));
+            }
+            const chunk = buf.slice(offset, offset + CHUNK_SIZE);
+            dc.send(chunk);
+            offset += chunk.byteLength;
+            const pct = Math.min(100, Math.round((offset / buf.byteLength) * 100));
+            xferLabel.textContent = `Отправка: ${file.name} (${pct}%)`;
+            xferFill.style.width = pct + '%';
+          }
+          dc.send(JSON.stringify({ kind: 'file-end', id: fileId }));
+          addChatMsg('me', `Отправлен файл: ${file.name} (${formatBytes(file.size)})`);
+        } catch (err) {
+          addChatMsg('sys', 'Ошибка отправки файла: ' + err.message);
+        } finally {
+          xferWrap.classList.add('hidden');
+          fileBtn.disabled = !(dc && dc.readyState === 'open');
+        }
+      });
+
+      // ================= POLLING LOOP =================
+
+      function schedulePoll(ms) {
+        clearTimeout(pollTimer);
+        if (document.visibilityState === 'hidden') return;
+        pollTimer = setTimeout(pollOnce, ms);
+      }
+
+      async function pollOnce() {
+        if (!cfg.token || !cfg.gistId) {
+          setPollBadge('Не настроено', 'badge-muted');
+          renderDevices();
+          return;
+        }
+        if (isPolling) return;
+        isPolling = true;
+        try {
+          // Heartbeat writes only every ~20s (or on first open)
+          if (Date.now() - lastHeartbeatAt >= HEARTBEAT_MS) {
+            await writeMyFile();
+          }
+          devices = await readAllDevices();
+          showBanner('', '');
+          setPollBadge('Список онлайн', 'badge-green');
+          renderDevices();
+          handleSignals();
+        } catch (err) {
+          setPollBadge('Ошибка сети', 'badge-red');
+          showBanner(err.message || 'Не удалось связаться с GitHub Gist.', 'err');
+        } finally {
+          isPolling = false;
+          const waitingForAnswer = Boolean(pc && (!dc || dc.readyState !== 'open'));
+          schedulePoll(waitingForAnswer ? POLL_WAIT_MS : POLL_IDLE_MS);
+        }
+      }
+
+      document.getElementById('refresh-btn').addEventListener('click', () => {
+        clearTimeout(pollTimer);
+        lastHeartbeatAt = 0;
+        pollOnce();
+      });
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          lastHeartbeatAt = 0;
+          pollOnce();
+        } else {
+          clearTimeout(pollTimer);
+        }
+      });
+
+      // ================= CONFIG UI =================
+
+      document.getElementById('cfg-apply-bundle').addEventListener('click', () => {
+        const raw = document.getElementById('cfg-bundle').value.trim();
+        if (!raw.startsWith('STABSYNC:')) {
+          showBanner('Строка должна начинаться с STABSYNC:', 'warn');
+          return;
+        }
+        try {
+          const parsed = JSON.parse(decodeUtf8Base64(raw.slice('STABSYNC:'.length)));
+          if (typeof parsed.token !== 'string' || typeof parsed.gistId !== 'string') throw new Error();
+          document.getElementById('cfg-token').value = parsed.token.trim();
+          document.getElementById('cfg-gist').value = extractGistId(parsed.gistId);
+          showBanner('Строка применена — нажми «Сохранить».', '');
+        } catch {
+          showBanner('Некорректная строка STABSYNC:', 'err');
+        }
+      });
+
+      document.getElementById('cfg-save').addEventListener('click', () => {
+        const name = document.getElementById('cfg-name').value.trim() || guessDeviceName();
+        const token = document.getElementById('cfg-token').value.trim();
+        const gistId = extractGistId(document.getElementById('cfg-gist').value);
+        autoAccept = document.getElementById('cfg-auto-accept').checked;
+        safeSet(AUTO_ACCEPT_KEY, autoAccept ? '1' : '0');
+
+        if (!token || !gistId) {
+          showBanner('Нужно заполнить Token и корректный Gist ID.', 'warn');
+          return;
+        }
+        cfg = { token, gistId, deviceName: name };
+        saveCfg(cfg);
+        renderMyInfo();
+        document.getElementById('cfg-details').open = false;
+        lastHeartbeatAt = 0;
+        clearTimeout(pollTimer);
+        pollOnce();
+      });
+
+      // Init
+      fillCfgInputs();
+      renderDevices();
+      pollOnce();
+    })();
+  </script>
+</body>
+</html>
