@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'stab-app-';
-const CACHE_NAME = `${CACHE_PREFIX}v7`;
+const CACHE_NAME = `${CACHE_PREFIX}v8`;
 const ASSETS = ['./', './index.html', './extra.html', './plan.html', './p2p.html', './roadmap.html', './manifest.json', './icon.svg'];
 const TIMEOUT_MS = 10000;
 
