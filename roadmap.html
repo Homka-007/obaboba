@@ -446,6 +446,44 @@
       .mod-mini-bar { display: none; }
       h1 { font-size: 1.2rem; }
     }
+  /*__GIST_SYNC_CSS__*/
+    a.nav-back {
+      font-family: inherit; font-size: 0.84rem; padding: 7px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      text-decoration: none; display: inline-flex; align-items: center; gap: 5px; transition: 0.15s ease;
+    }
+    a.nav-back:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .sync-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); display: inline-block; }
+    .sync-dot.ok { background: var(--l1); }
+    .sync-dot.dirty { background: var(--l2); }
+    .sync-dot.err { background: var(--danger); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+      display: flex; align-items: center; justify-content: center; padding: 14px; z-index: 1000;
+    }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      width: 100%; max-width: 560px; max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-head, .modal-foot { padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .modal-head { border-bottom: 1px solid var(--border); }
+    .modal-foot { border-top: 1px solid var(--border); justify-content: flex-end; flex-wrap: wrap; }
+    .modal-body { padding: 14px; overflow-y: auto; font-size: 0.88rem; }
+    .m-field { margin-bottom: 10px; }
+    .m-field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .m-field input {
+      width: 100%; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-family: inherit; font-size: 0.88rem;
+    }
+    .m-diff { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
+    .m-diff ul { padding-left: 18px; margin-top: 4px; font-size: 0.83rem; color: var(--muted); }
+    .toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: var(--surface-2); border: 1px solid var(--accent); color: var(--text);
+      padding: 9px 15px; border-radius: 999px; font-size: 0.84rem; z-index: 2000; max-width: 92vw; text-align: center;
+    }
+/*__/GIST_SYNC_CSS__*/
   </style>
 </head>
 <body>
@@ -456,6 +494,11 @@
         <div class="subtitle">Фундамент, который не устаревает при смене Go ↔ C# ↔ Java ↔ Python · сохранение в localStorage</div>
       </div>
       <div class="actions">
+<!--__GIST_SYNC_BTNS__-->
+        <a href="./" class="nav-back">← Трекер</a>
+        <button id="sync-btn" type="button" class="sync-btn"><span id="sync-dot" class="sync-dot"></span><span id="sync-label">Синхр.</span></button>
+        <button id="sync-cfg-btn" type="button" title="Настройки синхронизации">⚙️</button>
+<!--__/GIST_SYNC_BTNS__-->
         <button id="random-btn" class="primary">Случайная тема</button>
         <button id="expand-all-btn">Раскрыть все</button>
         <button id="collapse-all-btn">Свернуть все</button>
@@ -730,6 +773,7 @@
 
       function saveState() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        /*__GIST_SYNC_SAVE__*/if (typeof syncOnSave === 'function') syncOnSave();/*__/GIST_SYNC_SAVE__*/
       }
 
       function allTopics() {
@@ -953,6 +997,372 @@
           render();
         }
       });
+      /*__GIST_SYNC_JS__*/
+      const SYNC_CFG_KEY = 'stabilization_sync_cfg_v1';
+      const SYNC_META_KEY = 'backend_core_sync_meta_v1';
+      const GIST_FILE = 'backend-core.json';
+
+      const TOPIC_MAP = new Map();
+      const MOD_IDS = new Set();
+      MODULES.forEach(m => {
+        MOD_IDS.add(m.id);
+        m.topics.forEach(t => TOPIC_MAP.set(t.id, t));
+      });
+
+      const sGet = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+      const sSet = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+      const guessDev = () => /Android/i.test(navigator.userAgent) ? 'Android'
+        : /Linux/i.test(navigator.userAgent) ? 'Linux' : /Windows/i.test(navigator.userAgent) ? 'Windows' : 'Браузер';
+
+      function loadSyncCfg() {
+        try {
+          const p = JSON.parse(sGet(SYNC_CFG_KEY) || '{}');
+          return { token: p.token || '', gistId: p.gistId || '', deviceName: p.deviceName || guessDev() };
+        } catch { return { token: '', gistId: '', deviceName: guessDev() }; }
+      }
+      function loadSyncMeta() {
+        try { return JSON.parse(sGet(SYNC_META_KEY) || '{"baseJson":"","lastSyncAt":"","lastRemoteBy":""}'); }
+        catch { return { baseJson: '', lastSyncAt: '', lastRemoteBy: '' }; }
+      }
+
+      let syncCfg = loadSyncCfg();
+      let syncMeta = loadSyncMeta();
+      let syncBusy = false;
+      let syncMergeCtx = null;
+      let toastTimer = null;
+
+      function canonical(val) {
+        if (Array.isArray(val)) return '[' + val.map(v => v === undefined ? 'null' : canonical(v)).join(',') + ']';
+        if (val && typeof val === 'object') {
+          return '{' + Object.keys(val).sort().filter(k => val[k] !== undefined)
+            .map(k => JSON.stringify(k) + ':' + canonical(val[k])).join(',') + '}';
+        }
+        return JSON.stringify(val);
+      }
+
+      function normalizeRoadmap(raw) {
+        const src = raw && typeof raw === 'object' ? raw : {};
+        const checks = {};
+        if (src.checks && typeof src.checks === 'object') {
+          Object.keys(src.checks).sort().forEach(k => {
+            if (TOPIC_MAP.has(k) && src.checks[k] === true) checks[k] = true;
+          });
+        }
+        const openModules = {};
+        if (src.openModules && typeof src.openModules === 'object') {
+          Object.keys(src.openModules).sort().forEach(k => {
+            if (MOD_IDS.has(k) && src.openModules[k] === true) openModules[k] = true;
+          });
+        } else {
+          Object.assign(openModules, defaultState.openModules);
+        }
+        return { checks, openModules };
+      }
+
+      state = normalizeRoadmap(state);
+
+      function extractGistId(input) {
+        if (typeof input !== 'string') return '';
+        const s = input.trim();
+        const m = s.match(/gist\.github\.com\/(?:[^/]+\/)?([a-f0-9]{20,64})/i);
+        if (m) return m[1];
+        return /^[a-f0-9]{20,64}$/i.test(s) ? s : '';
+      }
+
+      function decB64(b64) {
+        const bin = atob(b64);
+        return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
+      }
+
+      function updateSyncDot(forceErr) {
+        const dot = document.getElementById('sync-dot');
+        const lbl = document.getElementById('sync-label');
+        if (!dot || !lbl) return;
+        dot.className = 'sync-dot';
+        if (forceErr) { dot.classList.add('err'); lbl.textContent = 'Ошибка'; return; }
+        if (!syncCfg.token || !syncCfg.gistId) { lbl.textContent = 'Синхр.'; return; }
+        const dirty = !syncMeta.baseJson || canonical(normalizeRoadmap(state)) !== syncMeta.baseJson;
+        dot.classList.add(dirty ? 'dirty' : 'ok');
+        lbl.textContent = dirty ? 'Есть правки' : 'ОК';
+      }
+
+      function syncOnSave() { updateSyncDot(); }
+
+      function showToast(msg, isErr) {
+        const el = document.getElementById('rm-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.style.borderColor = isErr ? 'var(--danger)' : 'var(--accent)';
+        el.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+      }
+
+      function apiErr(st) {
+        if (st === 401) return '401: неверный токен GitHub';
+        if (st === 403) return '403: нет прав gist или лимит API';
+        if (st === 404) return '404: Gist не найден (проверь ID)';
+        return 'GitHub API: HTTP ' + st;
+      }
+
+      async function fetchRemote() {
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
+          cache: 'no-store',
+          headers: { Authorization: 'Bearer ' + syncCfg.token.trim(), Accept: 'application/vnd.github+json' }
+        });
+        if (!res.ok) throw new Error(apiErr(res.status));
+        const gist = await res.json();
+        const f = gist.files && gist.files[GIST_FILE];
+        if (!f) return null;
+        let text = f.content || '';
+        if (f.truncated && f.raw_url) {
+          const r2 = await fetch(f.raw_url, { cache: 'no-store' });
+          if (!r2.ok) throw new Error('Не удалось догрузить большой Gist');
+          text = await r2.text();
+        }
+        if (!text.trim() || text.trim() === '{}') return null;
+        const p = JSON.parse(text);
+        const data = p && p.data && typeof p.data === 'object' ? p.data : p;
+        return { updatedAt: p.updatedAt || gist.updated_at || '', updatedBy: p.updatedBy || 'облако', data: normalizeRoadmap(data) };
+      }
+
+      async function pushRemote(st) {
+        const clean = normalizeRoadmap(st);
+        const payload = { version: 1, updatedAt: new Date().toISOString(), updatedBy: syncCfg.deviceName || guessDev(), data: clean };
+        const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(syncCfg.gistId)}`, {
+          method: 'PATCH',
+          headers: {
+            Authorization: 'Bearer ' + syncCfg.token.trim(),
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ files: { [GIST_FILE]: { content: JSON.stringify(payload, null, 2) } } })
+        });
+        if (!res.ok) throw new Error(apiErr(res.status));
+        syncMeta = { baseJson: canonical(clean), lastSyncAt: payload.updatedAt, lastRemoteBy: payload.updatedBy };
+        sSet(SYNC_META_KEY, JSON.stringify(syncMeta));
+        updateSyncDot();
+      }
+
+      function unionMerge(loc, rem) {
+        const checks = {};
+        TOPIC_MAP.forEach((_, id) => {
+          if (loc.checks[id] || rem.checks[id]) checks[id] = true;
+        });
+        return normalizeRoadmap({ checks, openModules: loc.openModules });
+      }
+
+      function injectSyncUi() {
+        const host = document.createElement('div');
+        host.innerHTML = `
+          <div id="rm-cfg-modal" class="modal-backdrop hidden">
+            <div class="modal">
+              <div class="modal-head"><strong>Синхронизация прогресса (Gist)</strong><button id="rm-cfg-x" type="button">✕</button></div>
+              <div class="modal-body">
+                <p style="color:var(--muted); margin-bottom:10px; font-size:0.82rem;">Если на этом устройстве уже настроен трекер стабилизации, токен и Gist ID подтягиваются автоматически. Пишет в отдельный файл <code>backend-core.json</code>.</p>
+                <div class="m-field"><label>Имя устройства</label><input id="rm-dev" type="text"></div>
+                <div class="m-field"><label>Classic Token (scope: gist)</label><input id="rm-tok" type="password" placeholder="ghp_..."></div>
+                <div class="m-field"><label>Gist ID (или ссылка)</label><input id="rm-gid" type="text"></div>
+                <div class="m-field"><label>Или вставь строку STABSYNC:...</label>
+                  <div style="display:flex; gap:6px;"><input id="rm-bun" type="text" placeholder="STABSYNC:..."><button id="rm-bun-ok" type="button">Применить</button></div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+                  <button id="rm-f-push" type="button">⬆️ В облако</button>
+                  <button id="rm-f-pull" type="button">⬇️ Из облака</button>
+                </div>
+              </div>
+              <div class="modal-foot"><button id="rm-cfg-save" class="primary" type="button">Сохранить</button></div>
+            </div>
+          </div>
+          <div id="rm-merge-modal" class="modal-backdrop hidden">
+            <div class="modal">
+              <div class="modal-head"><strong>Конфликт версий</strong><button id="rm-m-x" type="button">Отмена</button></div>
+              <div class="modal-body">
+                <p id="rm-m-info" style="color:var(--muted); font-size:0.84rem;"></p>
+                <div id="rm-m-diff" class="m-diff"></div>
+              </div>
+              <div class="modal-foot">
+                <button id="rm-m-loc" type="button">Только локальные</button>
+                <button id="rm-m-rem" type="button">Только из облака</button>
+                <button id="rm-m-union" class="primary" type="button">Объединить (не терять галочки)</button>
+              </div>
+            </div>
+          </div>
+          <div id="rm-toast" class="toast hidden"></div>`;
+        document.body.appendChild(host);
+
+        const g = (id) => document.getElementById(id);
+        const saveCfgLocal = () => {
+          sSet(SYNC_CFG_KEY, JSON.stringify(syncCfg));
+          updateSyncDot();
+        };
+
+        g('rm-cfg-x').onclick = () => g('rm-cfg-modal').classList.add('hidden');
+        g('rm-cfg-save').onclick = () => {
+          const gid = extractGistId(g('rm-gid').value);
+          if (gid !== syncCfg.gistId) {
+            syncMeta = { baseJson: '', lastSyncAt: '', lastRemoteBy: '' };
+            sSet(SYNC_META_KEY, JSON.stringify(syncMeta));
+          }
+          syncCfg = { deviceName: g('rm-dev').value.trim() || guessDev(), token: g('rm-tok').value.trim(), gistId: gid };
+          saveCfgLocal();
+          g('rm-cfg-modal').classList.add('hidden');
+          showToast('Настройки сохранены');
+        };
+        g('rm-bun-ok').onclick = () => {
+          const raw = g('rm-bun').value.trim();
+          if (!raw.startsWith('STABSYNC:')) return showToast('Нужен префикс STABSYNC:', true);
+          try {
+            const p = JSON.parse(decB64(raw.slice(9)));
+            const gid = extractGistId(p.gistId);
+            if (typeof p.token !== 'string' || !gid) throw new Error();
+            if (gid !== syncCfg.gistId) {
+              syncMeta = { baseJson: '', lastSyncAt: '', lastRemoteBy: '' };
+              sSet(SYNC_META_KEY, JSON.stringify(syncMeta));
+            }
+            g('rm-tok').value = p.token.trim(); g('rm-gid').value = gid;
+            syncCfg = { ...syncCfg, token: p.token.trim(), gistId: gid };
+            saveCfgLocal();
+            showToast('Применено! Нажми «Синхр.»');
+          } catch { showToast('Некорректная строка', true); }
+        };
+        g('rm-f-push').onclick = async () => {
+          if (syncBusy) return;
+          const gid = extractGistId(g('rm-gid').value), tok = g('rm-tok').value.trim();
+          if (!tok || !gid) return showToast('Заполни токен и ID', true);
+          if (!confirm('Перезаписать backend-core.json локальной версией?')) return;
+          syncCfg = { deviceName: g('rm-dev').value.trim() || guessDev(), token: tok, gistId: gid }; saveCfgLocal();
+          syncBusy = true;
+          try { await pushRemote(state); g('rm-cfg-modal').classList.add('hidden'); showToast('Отправлено ✓'); }
+          catch (e) { showToast(e.message, true); } finally { syncBusy = false; }
+        };
+        g('rm-f-pull').onclick = async () => {
+          if (syncBusy) return;
+          const gid = extractGistId(g('rm-gid').value), tok = g('rm-tok').value.trim();
+          if (!tok || !gid) return showToast('Заполни токен и ID', true);
+          if (!confirm('Заменить локальный прогресс версией из облака?')) return;
+          syncCfg = { deviceName: g('rm-dev').value.trim() || guessDev(), token: tok, gistId: gid }; saveCfgLocal();
+          syncBusy = true;
+          try {
+            const rem = await fetchRemote();
+            if (!rem) return showToast('Файл backend-core.json пока не создан', true);
+            state = rem.data; saveState(); render();
+            syncMeta = { baseJson: canonical(state), lastSyncAt: new Date().toISOString(), lastRemoteBy: rem.updatedBy };
+            sSet(SYNC_META_KEY, JSON.stringify(syncMeta)); updateSyncDot();
+            g('rm-cfg-modal').classList.add('hidden'); showToast('Скачано ✓');
+          } catch (e) { showToast(e.message, true); } finally { syncBusy = false; }
+        };
+
+        async function applyMergeChoice(mode) {
+          if (!syncMergeCtx || syncBusy) return;
+          syncBusy = true;
+          try {
+            const latest = await fetchRemote();
+            if (latest && canonical(latest.data) !== canonical(syncMergeCtx.remote)) {
+              showToast('Облако обновилось — нажми «Синхр.» заново', true);
+              syncMergeCtx = null; g('rm-merge-modal').classList.add('hidden');
+              return;
+            }
+            const next = mode === 'local' ? syncMergeCtx.local
+              : mode === 'remote' ? syncMergeCtx.remote
+              : unionMerge(syncMergeCtx.local, syncMergeCtx.remote);
+            await pushRemote(next);
+            state = next; saveState(); render();
+            syncMergeCtx = null; g('rm-merge-modal').classList.add('hidden');
+            showToast('Синхронизировано ✓');
+          } catch (e) { showToast(e.message, true); } finally { syncBusy = false; }
+        }
+
+        g('rm-m-x').onclick = () => { syncMergeCtx = null; g('rm-merge-modal').classList.add('hidden'); };
+        g('rm-m-loc').onclick = () => applyMergeChoice('local');
+        g('rm-m-rem').onclick = () => applyMergeChoice('remote');
+        g('rm-m-union').onclick = () => applyMergeChoice('union');
+      }
+
+      function openSyncCfg() {
+        syncCfg = loadSyncCfg();
+        document.getElementById('rm-dev').value = syncCfg.deviceName;
+        document.getElementById('rm-tok').value = syncCfg.token;
+        document.getElementById('rm-gid').value = syncCfg.gistId;
+        document.getElementById('rm-bun').value = '';
+        document.getElementById('rm-cfg-modal').classList.remove('hidden');
+      }
+
+      function openSyncMerge(loc, remInfo) {
+        syncMergeCtx = { local: loc, remote: remInfo.data };
+        document.getElementById('rm-m-info').textContent = `Локально (${syncCfg.deviceName}) и в облаке (${remInfo.updatedBy}) есть разные отметки.`;
+        const box = document.getElementById('rm-m-diff');
+        box.innerHTML = '';
+        const onlyLoc = [], onlyRem = [];
+        TOPIC_MAP.forEach((t, id) => {
+          const l = !!loc.checks[id], r = !!remInfo.data.checks[id];
+          if (l && !r) onlyLoc.push(t.name);
+          else if (!l && r) onlyRem.push(t.name);
+        });
+        const addGroup = (title, items) => {
+          if (!items.length) return;
+          const h = document.createElement('div'); h.style.fontWeight = '600'; h.style.marginTop = '6px'; h.textContent = title;
+          const ul = document.createElement('ul');
+          items.forEach(n => { const li = document.createElement('li'); li.textContent = n; ul.appendChild(li); });
+          box.append(h, ul);
+        };
+        addGroup('Отмечено только здесь:', onlyLoc);
+        addGroup('Отмечено только в облаке:', onlyRem);
+        if (!onlyLoc.length && !onlyRem.length) {
+          const p = document.createElement('div'); p.textContent = 'Отличается только состояние раскрытых модулей.';
+          box.appendChild(p);
+        }
+        document.getElementById('rm-merge-modal').classList.remove('hidden');
+      }
+
+      async function runRoadmapSync() {
+        syncCfg = loadSyncCfg();
+        if (!syncCfg.token || !syncCfg.gistId) { openSyncCfg(); return; }
+        if (syncBusy) return;
+        syncBusy = true;
+        const btn = document.getElementById('sync-btn');
+        if (btn) btn.disabled = true;
+        try {
+          const rem = await fetchRemote();
+          const loc = normalizeRoadmap(state);
+          const locJ = canonical(loc);
+          if (!rem) {
+            await pushRemote(loc);
+            showToast('Прогресс загружен в backend-core.json ✓');
+            return;
+          }
+          const remJ = canonical(rem.data);
+          const defJ = canonical(normalizeRoadmap(defaultState));
+          if (locJ === remJ) {
+            syncMeta = { baseJson: locJ, lastSyncAt: new Date().toISOString(), lastRemoteBy: rem.updatedBy };
+            sSet(SYNC_META_KEY, JSON.stringify(syncMeta));
+            showToast('Всё уже совпадает ✓');
+          } else if (locJ === syncMeta.baseJson || (!syncMeta.baseJson && locJ === defJ)) {
+            state = rem.data; saveState(); render();
+            syncMeta = { baseJson: remJ, lastSyncAt: new Date().toISOString(), lastRemoteBy: rem.updatedBy };
+            sSet(SYNC_META_KEY, JSON.stringify(syncMeta));
+            showToast(`Скачано (${rem.updatedBy}) ✓`);
+          } else if (remJ === syncMeta.baseJson) {
+            await pushRemote(loc);
+            showToast('Отправлено в облако ✓');
+          } else {
+            openSyncMerge(loc, rem);
+          }
+        } catch (e) {
+          updateSyncDot(true);
+          showToast(e.message || 'Нет сети — работа локально', true);
+        } finally {
+          syncBusy = false;
+          if (btn) btn.disabled = false;
+          updateSyncDot();
+        }
+      }
+
+      injectSyncUi();
+      document.getElementById('sync-btn').onclick = runRoadmapSync;
+      document.getElementById('sync-cfg-btn').onclick = openSyncCfg;
+      updateSyncDot();
+      /*__/GIST_SYNC_JS__*/
 
       render();
     })();
