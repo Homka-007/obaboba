@@ -1,7 +1,7 @@
 const CACHE_PREFIX = 'stab-app-';
-const CACHE_NAME = `${CACHE_PREFIX}v5`;
-const ASSETS = ['./', './index.html', './extra.html', './plan.html', './p2p.html', './manifest.json', './icon.svg'];
-const TIMEOUT_MS = 5000;
+const CACHE_NAME = `${CACHE_PREFIX}v6`;
+const ASSETS = ['./', './index.html', './extra.html', './plan.html', './p2p.html', './roadmap.html', './manifest.json', './icon.svg'];
+const TIMEOUT_MS = 10000;
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -51,8 +51,11 @@ self.addEventListener('fetch', (e) => {
       const cached = await caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' });
       if (cached) return cached;
       if (e.request.mode === 'navigate') {
-        const fb = await caches.match('./index.html');
-        if (fb) return fb;
+        const scopePath = new URL(self.registration.scope).pathname;
+        if (url.pathname === scopePath || url.pathname === scopePath + 'index.html') {
+          const fb = await caches.match('./index.html');
+          if (fb) return fb;
+        }
       }
       return new Response('Offline', { status: 503 });
     }

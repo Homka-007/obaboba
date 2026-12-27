@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ядро бэкенда — Языко-независимый чек-лист</title>
+  <style>
+    :root {
+      --bg: #07101f;
+      --bg-grad: radial-gradient(circle at top right, #102344 0%, #07101f 55%);
+      --surface: #0e1a30;
+      --surface-2: #142442;
+      --surface-hover: #192d52;
+      --border: #23385e;
+      --text: #e6eefc;
+      --muted: #8ea4c8;
+      --accent: #4ca8ff;
+      --accent-soft: rgba(76, 168, 255, 0.14);
+      --l1: #3dd68c;
+      --l1-soft: rgba(61, 214, 140, 0.14);
+      --l2: #f6b24d;
+      --l2-soft: rgba(246, 178, 77, 0.14);
+      --l3: #c084fc;
+      --l3-soft: rgba(192, 132, 252, 0.14);
+      --danger: #f87171;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 18px 14px 40px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.84rem;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    button:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #061224;
+      font-weight: 600;
+    }
+
+    button.primary:hover {
+      opacity: 0.92;
+      background: var(--accent);
+    }
+
+    button.danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Stats Dashboard */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 13px 15px;
+    }
+
+    .stat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .stat-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .bar {
+      width: 100%;
+      height: 7px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.25s ease;
+      background: var(--accent);
+    }
+
+    .bar-fill.l1 { background: var(--l1); }
+    .bar-fill.l2 { background: var(--l2); }
+    .bar-fill.l3 { background: var(--l3); }
+
+    /* Controls */
+    .controls {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .chip {
+      font-size: 0.81rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .chip.active[data-level="1"] { background: var(--l1-soft); border-color: var(--l1); color: var(--l1); }
+    .chip.active[data-level="2"] { background: var(--l2-soft); border-color: var(--l2); color: var(--l2); }
+    .chip.active[data-level="3"] { background: var(--l3-soft); border-color: var(--l3); color: var(--l3); }
+
+    .search-input {
+      flex: 1;
+      min-width: 210px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .toggle-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.83rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-lbl input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Random banner */
+    #pick-banner {
+      display: none;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #pick-banner.show { display: flex; }
+
+    /* Modules */
+    .module {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .module-head {
+      padding: 13px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s;
+    }
+
+    .module-head:hover { background: var(--surface-2); }
+
+    .module-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .caret {
+      color: var(--muted);
+      font-size: 0.82rem;
+      transition: transform 0.2s;
+      display: inline-block;
+      width: 14px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .module.open .caret { transform: rotate(90deg); }
+
+    .module-title {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .module-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .mod-count {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 44px;
+      text-align: right;
+    }
+
+    .mod-mini-bar {
+      width: 72px;
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mod-mini-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--accent);
+      transition: width 0.2s;
+    }
+
+    .mod-body {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 10px 14px 14px;
+    }
+
+    .module.open .mod-body { display: block; }
+
+    .mod-desc {
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    .topics {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .topic {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+
+    .topic:hover {
+      background: var(--surface-hover);
+      border-color: var(--border);
+    }
+
+    .topic.done { opacity: 0.56; }
+    .topic.done .topic-name { text-decoration: line-through; }
+
+    .topic.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(76, 168, 255, 0.35);
+      background: var(--surface-hover);
+    }
+
+    .topic input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .topic-content { flex: 1; min-width: 0; }
+
+    .topic-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topic-name {
+      font-size: 0.91rem;
+      font-weight: 500;
+    }
+
+    .topic-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .lvl-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .lvl-1 { background: var(--l1-soft); color: var(--l1); }
+    .lvl-2 { background: var(--l2-soft); color: var(--l2); }
+    .lvl-3 { background: var(--l3-soft); color: var(--l3); }
+
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      font-size: 0.92rem;
+    }
+
+    footer {
+      margin-top: 24px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .hidden { display: none; }
+
+    @media (max-width: 600px) {
+      .mod-mini-bar { display: none; }
+      h1 { font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Ядро бэкенда — чек-лист вне языка</h1>
+        <div class="subtitle">Фундамент, который не устаревает при смене Go ↔ C# ↔ Java ↔ Python · сохранение в localStorage</div>
+      </div>
+      <div class="actions">
+        <button id="random-btn" class="primary">Случайная тема</button>
+        <button id="expand-all-btn">Раскрыть все</button>
+        <button id="collapse-all-btn">Свернуть все</button>
+        <button id="export-btn">Экспорт JSON</button>
+        <button id="import-btn">Импорт</button>
+        <input type="file" id="import-file" accept=".json" class="hidden" />
+        <button id="reset-btn" class="danger">Сброс</button>
+      </div>
+    </header>
+
+    <section class="dashboard">
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Общий прогресс</span>
+          <span class="stat-val" id="stat-all">0 / 0</span>
+        </div>
+        <div class="bar"><div class="bar-fill" id="bar-all"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Уровень 1 · Стажировка</span>
+          <span class="stat-val" id="stat-l1" style="color: var(--l1);">0 / 0</span>
+        </div>
+        <div class="bar"><div class="bar-fill l1" id="bar-l1"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Уровень 2 · Мидл / Прод</span>
+          <span class="stat-val" id="stat-l2" style="color: var(--l2);">0 / 0</span>
+        </div>
+        <div class="bar"><div class="bar-fill l2" id="bar-l2"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Уровень 3 · Highload / Рост</span>
+          <span class="stat-val" id="stat-l3" style="color: var(--l3);">0 / 0</span>
+        </div>
+        <div class="bar"><div class="bar-fill l3" id="bar-l3"></div></div>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="controls-row">
+        <div class="filter-group" id="level-filters">
+          <button class="chip active" data-level="all">Все уровни</button>
+          <button class="chip" data-level="1">Ур. 1: База / Стажировка</button>
+          <button class="chip" data-level="2">Ур. 2: Мидл / Продакшн</button>
+          <button class="chip" data-level="3">Ур. 3: Highload / Архитектура</button>
+        </div>
+        <label class="toggle-lbl">
+          <input type="checkbox" id="only-unchecked" />
+          Только неизученные
+        </label>
+      </div>
+      <div class="controls-row">
+        <input type="text" id="search-input" class="search-input" placeholder="Поиск по темам (например: MVCC, Kafka, B-Tree, JWT, DNS, RAG)..." />
+      </div>
+    </section>
+
+    <div id="pick-banner">
+      <div><strong>Фокус на сейчас (20–30 мин):</strong> <span id="pick-text"></span></div>
+      <button id="pick-close">Скрыть</button>
+    </div>
+
+    <main id="modules-root"></main>
+
+    <footer>
+      <span>Критерий галочки: не просто «видел слово», а можешь объяснить своими словами, зачем оно и где ломается.</span>
+      <span>GitHub Pages / offline-ready</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'backend_core_checklist_v1';
+
+      const MODULES = [
+        {
+          id: 'os_linux',
+          title: '1. Компьютер, ОС и Linux',
+          desc: 'Как код реально выполняется на железе. Напрямую помогает в отладке, профилировании и работе на серверах.',
+          topics: [
+            { id: 'os1', level: 1, name: 'Железо и иерархия памяти', hint: 'CPU, регистры, кэши L1/L2/L3, RAM, SSD vs HDD, порядок задержек (нс vs мкс vs мс).' },
+            { id: 'os2', level: 1, name: 'Стек (stack) vs куча (heap) и указатели/ссылки', hint: 'Что где аллоцируется, почему стек быстрый, утечки памяти и базовые идеи GC.' },
+            { id: 'os3', level: 1, name: 'Процессы vs потоки (threads)', hint: 'Изоляция адресного пространства, переключение контекста, накладные расходы.' },
+            { id: 'os4', level: 1, name: 'Конкурентность vs параллелизм', hint: 'Race condition, deadlock, livelock, mutex, semaphore, атомарные операции.' },
+            { id: 'os5', level: 1, name: 'Linux CLI: навигация, файлы, права', hint: 'Файловая система (/etc, /var, /proc), chmod/chown, символические ссылки, pipes и перенаправление I/O.' },
+            { id: 'os6', level: 1, name: 'Linux CLI: процессы, сигналы и утилиты', hint: 'ps, htop, grep, sed/awk, curl, kill, разница между SIGTERM и SIGKILL.' },
+            { id: 'os7', level: 1, name: 'SSH и базовый Bash-скриптинг', hint: 'SSH-ключи, ~/.ssh/config, туннели/port forwarding, простые сценарии автоматизации.' },
+            { id: 'os8', level: 1, name: 'Кодировки и работа со временем', hint: 'ASCII vs UTF-8 / Unicode; Unix timestamp, UTC vs таймзоны (ISO 8601), проблемы DST.' },
+            { id: 'os9', level: 2, name: 'Виртуальная память, syscalls и I/O-модели', hint: 'Kernel vs user space, page faults, блокирующий vs неблокирующий I/O, epoll/kqueue.' },
+            { id: 'os10', level: 2, name: 'Корутины / зелёные потоки и event loop', hint: 'Чем лёгкие потоки/async-await отличаются от OS-потоков и когда они не ускоряют CPU-bound задачи.' }
+          ]
+        },
+        {
+          id: 'algos',
+          title: '2. Алгоритмы и структуры данных',
+          desc: 'Главный фильтр на онлайн-контестах и стажировках (Контур, Ozon, Т-Банк, Яндекс). Отрабатываются на таймере.',
+          topics: [
+            { id: 'al1', level: 1, name: 'Оценка сложности Big-O (время и память)', hint: 'O(1), O(log n), O(n), O(n log n), O(n²), амортизированная сложность.' },
+            { id: 'al2', level: 1, name: 'Массивы, динамические массивы, связные списки', hint: 'Цена вставки/удаления/доступа по индексу, cache locality массива.' },
+            { id: 'al3', level: 1, name: 'Стек, очередь и дек (deque)', hint: 'LIFO/FIFO, скобочные последовательности, монотонный стек (базово).' },
+            { id: 'al4', level: 1, name: 'Хеш-таблицы (Hash Map / Set)', hint: 'Хеш-функции, коллизии, load factor — основа большинства задач на собесах.' },
+            { id: 'al5', level: 1, name: 'Паттерны: два указателя, скользящее окно, префиксные суммы', hint: 'Оптимизация вложенных циклов с O(n²) до O(n).' },
+            { id: 'al6', level: 1, name: 'Бинарный поиск (включая поиск по ответу)', hint: 'Границы l/r, инварианты, отсутствие бесконечного цикла.' },
+            { id: 'al7', level: 1, name: 'Сортировки и стабильность', hint: 'Концепты quicksort и mergesort, почему важна стабильность, сортировка по компаратору.' },
+            { id: 'al8', level: 1, name: 'Рекурсия и базовые деревья (BST, обходы)', hint: 'Pre/in/post-order, глубина, риск stack overflow.' },
+            { id: 'al9', level: 1, name: 'Графы: представление, BFS и DFS', hint: 'Список смежности vs матрица, компоненты связности, кратчайший путь без весов.' },
+            { id: 'al10', level: 2, name: 'Куча (Priority Queue) и топ-K задач', hint: 'Min/max heap, сложность вставки и извлечения.' },
+            { id: 'al11', level: 2, name: 'B-Tree / B+Tree и Trie (префиксное дерево)', hint: 'Фундамент понимания индексов в БД и автодополнения.' },
+            { id: 'al12', level: 2, name: 'Базовое DP, жадные алгоритмы, топологическая сортировка', hint: 'Разделение на подзадачи, мемоизация vs табуляция, алгоритм Кана.' },
+            { id: 'al13', level: 3, name: 'Дейкстра, Union-Find (DSU) и вероятностные структуры', hint: 'DSU, Bloom filter, HyperLogLog — где применяются в реальных БД и хайлоаде.' }
+          ]
+        },
+        {
+          id: 'networks',
+          title: '3. Сети и веб-протоколы',
+          desc: 'Всё, что происходит между клиентом, балансировщиком, бэкендом и базой данных.',
+          topics: [
+            { id: 'nw1', level: 1, name: 'Что происходит при открытии URL (OSI / TCP-IP)', hint: 'Сквозной путь запроса от DNS и TLS до ответа сервера.' },
+            { id: 'nw2', level: 1, name: 'IP, подсети (CIDR), порты, NAT и DNS', hint: 'IPv4/IPv6, типы записей (A, AAAA, CNAME, TXT), TTL и кэширование DNS.' },
+            { id: 'nw3', level: 1, name: 'TCP vs UDP', hint: '3-way handshake, надёжность доставки, порядок пакетов, таймауты, когда нужен UDP.' },
+            { id: 'nw4', level: 1, name: 'HTTP/1.1: методы, коды, заголовки', hint: 'GET/POST/PUT/PATCH/DELETE, безопасность и идемпотентность, 2xx/3xx/4xx/5xx, cookies.' },
+            { id: 'nw5', level: 1, name: 'Проектирование REST API и OpenAPI (Swagger)', hint: 'Ресурсные URL, фильтрация, пагинация (offset vs cursor), единый формат ошибок, версионирование.' },
+            { id: 'nw6', level: 1, name: 'CORS и базовый TLS / HTTPS', hint: 'Зачем нужен preflight OPTIONS; симметричное vs асимметричное шифрование, сертификаты, CA.' },
+            { id: 'nw7', level: 1, name: 'Сериализация данных (JSON, YAML, бинарные форматы)', hint: 'Компромиссы между читаемостью, размером payload и скоростью парсинга.' },
+            { id: 'nw8', level: 2, name: 'HTTP/2 и HTTP/3 (QUIC)', hint: 'Мультиплексирование, head-of-line blocking, keep-alive пулы соединений.' },
+            { id: 'nw9', level: 2, name: 'gRPC / Protobuf и realtime (WebSockets, SSE, Long Polling)', hint: 'Когда REST хуже gRPC (внутренние межсервисные вызовы) и как выбирать транспорт для событий.' },
+            { id: 'nw10', level: 2, name: 'Reverse proxy, балансировка L4 vs L7, health checks', hint: 'Nginx/Envoy, round-robin/least-connections, TLS termination, liveness vs readiness.' }
+          ]
+        },
+        {
+          id: 'db',
+          title: '4. Базы данных и SQL (PostgreSQL)',
+          desc: 'PostgreSQL — стандарт рынка (58–59% разработчиков). Слабый SQL срезает больше кандидатов, чем сложные алгоритмы.',
+          topics: [
+            { id: 'db1', level: 1, name: 'Реляционная модель и нормализация (1НФ–3НФ)', hint: 'PK/FK, связи 1:1, 1:N, N:M, ограничения (UNIQUE, CHECK, NOT NULL), когда допустима денормализация.' },
+            { id: 'db2', level: 1, name: 'SQL база: SELECT, WHERE, JOIN, GROUP BY / HAVING', hint: 'INNER / LEFT / RIGHT / FULL / CROSS JOIN, разница WHERE и HAVING, порядок выполнения запроса.' },
+            { id: 'db3', level: 1, name: 'Подзапросы, CTE (WITH) и оконные функции', hint: 'ROW_NUMBER, RANK, DENSE_RANK, LAG/LEAD, SUM() OVER, UPSERT (ON CONFLICT).' },
+            { id: 'db4', level: 1, name: 'Типы данных и ловушка чисел с плавающей точкой', hint: 'Почему деньги нельзя хранить в float/double (используем numeric/decimal или целые минорные единицы).' },
+            { id: 'db5', level: 1, name: 'Индексы: B-Tree и составные индексы', hint: 'Правило левого префикса, covering indexes, почему лишние индексы тормозят INSERT/UPDATE.' },
+            { id: 'db6', level: 1, name: 'Транзакции и ACID', hint: 'Атомарность, согласованность, изолированность, долговечность; зачем ROLLBACK и границы транзакций.' },
+            { id: 'db7', level: 1, name: 'Проблема N+1 и основы ORM vs чистый SQL', hint: 'Как не убить базу сотней запросов в цикле и когда ORM начинает мешать.' },
+            { id: 'db8', level: 2, name: 'EXPLAIN ANALYZE и чтение планов запросов', hint: 'Seq Scan vs Index Scan vs Bitmap Index Scan, Nested Loop vs Hash Join vs Merge Join.' },
+            { id: 'db9', level: 2, name: 'Уровни изоляции и аномалии параллельных транзакций', hint: 'Read Committed / Repeatable Read / Serializable; dirty/non-repeatable/phantom read, lost update.' },
+            { id: 'db10', level: 2, name: 'MVCC, VACUUM, блокировки и дедлоки в БД', hint: 'SELECT FOR UPDATE, оптимистичная vs пессимистичная блокировка, bloat и автовакуум.' },
+            { id: 'db11', level: 2, name: 'Специальные индексы (Partial, GIN, GiST, Hash)', hint: 'JSONB, полнотекстовый поиск, массивы, частичные индексы по статусу.' },
+            { id: 'db12', level: 2, name: 'Миграции схемы и zero-downtime (Expand-Contract)', hint: 'Почему нельзя просто переименовать колонку на живом сервисе и как добавлять NOT NULL безопасно.' },
+            { id: 'db13', level: 2, name: 'Connection pooling (PgBouncer) и Redis (кэш)', hint: 'Почему тысячи коннектов убивают Postgres; структуры Redis, TTL, eviction policies.' },
+            { id: 'db14', level: 3, name: 'Репликация, партиционирование и шардирование', hint: 'Leader-follower, sync vs async, lag, read replicas, ключи шардирования, resharding.' },
+            { id: 'db15', level: 3, name: 'Специализированные хранилища (Search, OLAP, Object Storage)', hint: 'Elasticsearch (инвертированный индекс), ClickHouse (колоночные БД для аналитики), S3.' }
+          ]
+        },
+        {
+          id: 'arch_test',
+          title: '5. Git, архитектура кода и тестирование',
+          desc: 'То, что отличает код, который можно поддерживать командой через полгода, от учебного скрипта на одну ночь.',
+          topics: [
+            { id: 'ar1', level: 1, name: 'Git в повседневной работе', hint: 'branch, merge vs rebase, cherry-pick, stash, reset/revert, reflog, разрешение конфликтов, PR.' },
+            { id: 'ar2', level: 1, name: 'Базовые принципы: KISS, YAGNI, DRY, SOLID', hint: 'Понимать компромиссы — когда абстракция помогает, а когда превращается в оверинжиниринг.' },
+            { id: 'ar3', level: 1, name: 'Композиция vs наследование и разделение слоёв', hint: 'Controller/Handler → Service/UseCase → Repository, зависимость от интерфейсов (DI).' },
+            { id: 'ar4', level: 1, name: 'Обработка ошибок и валидация границ', hint: 'Fail-fast, разделение доменных и технических ошибок, не глотать исключения молча.' },
+            { id: 'ar5', level: 1, name: 'Unit-тесты, интеграционные тесты и тест-дублёры', hint: 'Пирамида тестов, AAA-структура, mock vs stub vs fake, тестирование поведения, а не деталей.' },
+            { id: 'ar6', level: 2, name: 'Чистая / гексагональная архитектура и границы модулей', hint: 'Порты и адаптеры, модульный монолит vs микросервисы (почему обычно лучше начать с монолита).' },
+            { id: 'ar7', level: 2, name: 'Ключевые паттерны бэкенда', hint: 'DI/IoC, Strategy, Factory, Adapter, Decorator, Retry (exponential backoff + jitter), Circuit Breaker.' },
+            { id: 'ar8', level: 2, name: 'Интеграционное тестирование с реальной БД (Testcontainers)', hint: 'Зачем поднимать реальный Postgres в контейнере вместо моков SQL.' },
+            { id: 'ar9', level: 2, name: 'Таймауты, cancellation и graceful degradation', hint: 'Каждая внешняя зависимость обязана иметь таймаут — иначе один тормозящий сервис положит весь бэк.' },
+            { id: 'ar10', level: 3, name: 'DDD (стратегические идеи) и контрактное тестирование', hint: 'Bounded Contexts, агрегаты, единый язык домена; совместимость API при эволюции.' }
+          ]
+        },
+        {
+          id: 'security',
+          title: '6. Безопасность (AppSec для бэкендера)',
+          desc: 'Базовая гигиена, которую спрашивают почти на любом собеседовании и которая спасает реальный прод.',
+          topics: [
+            { id: 'sc1', level: 1, name: 'Аутентификация vs авторизация (RBAC / ABAC)', hint: '401 vs 403, проверка прав на конкретный объект (защита от IDOR).' },
+            { id: 'sc2', level: 1, name: 'Хеширование паролей (bcrypt / Argon2 + соль)', hint: 'Почему нельзя MD5/SHA256 и почему пароли не шифруют, а хешируют.' },
+            { id: 'sc3', level: 1, name: 'Сессии vs JWT (access / refresh)', hint: 'Подпись vs шифрование, хранение, проблема мгновенного отзыва JWT.' },
+            { id: 'sc4', level: 1, name: 'SQL-инъекции и управление секретами', hint: 'Параметризованные запросы; никогда не коммитить .env, токены и ключи в Git.' },
+            { id: 'sc5', level: 2, name: 'OWASP Top 10: XSS, CSRF, SSRF, Broken Access Control', hint: 'Как устроена атака и как закрывается на уровне бэкенда и заголовков.' },
+            { id: 'sc6', level: 2, name: 'OAuth 2.0 / OpenID Connect (базовый поток)', hint: 'Authorization Code Flow + PKCE, роли client / resource server / auth server.' },
+            { id: 'sc7', level: 2, name: 'Rate limiting и защита от перегруза/брутфорса', hint: 'Token bucket, sliding window, лимиты на размер тела запроса и пагинацию.' }
+          ]
+        },
+        {
+          id: 'infra',
+          title: '7. Инфраструктура, Docker, CI/CD и Observability',
+          desc: 'В РФ сегмент облаков и инфры растёт быстрее всего (+30% в год). Понимание эксплуатации — жирный плюс на входе.',
+          topics: [
+            { id: 'in1', level: 1, name: 'Docker: образы, контейнеры, слои, volumes, сети', hint: 'Чистый Dockerfile, порядок инструкций для кэша, .dockerignore, запуск не от root.' },
+            { id: 'in2', level: 1, name: 'Multi-stage builds и Docker Compose', hint: 'Как собрать минимальный образ и поднять сервис + Postgres одной командой.' },
+            { id: 'in3', level: 1, name: 'Конфигурация (12-Factor App) и env-переменные', hint: 'Отделение конфига от кода, stateless-приложение, graceful shutdown по SIGTERM.' },
+            { id: 'in4', level: 1, name: 'Структурированное логирование (JSON)', hint: 'Уровни DEBUG/INFO/WARN/ERROR, request/correlation ID, не логировать пароли и ПДн.' },
+            { id: 'in5', level: 2, name: 'CI/CD пайплайны (GitHub Actions / GitLab CI)', hint: 'Линтер → сборка → тесты → образ → деплой, сканирование зависимостей.' },
+            { id: 'in6', level: 2, name: 'Метрики: RED, перцентили (p50/p95/p99), Prometheus/Grafana', hint: 'Почему среднее время ответа скрывает боль пользователей и как ставить алерты.' },
+            { id: 'in7', level: 2, name: 'Распределённый трейсинг (OpenTelemetry)', hint: 'Trace/Span, поиск узкого места в цепочке сервисов.' },
+            { id: 'in8', level: 2, name: 'Брокеры сообщений: RabbitMQ vs Kafka', hint: 'Очереди/exchange vs партиционированный лог, consumer groups, offset, retention, ACK.' },
+            { id: 'in9', level: 2, name: 'Гарантии доставки, идемпотентность и DLQ', hint: 'At-least-once / at-most-once / exactly-once, почему консьюмер должен быть идемпотентным.' },
+            { id: 'in10', level: 2, name: 'Transactional Outbox паттерн', hint: 'Как атомарно сохранить данные в БД и отправить событие в брокер без потери.' },
+            { id: 'in11', level: 3, name: 'Kubernetes (концепты эксплуатации)', hint: 'Pod, Deployment, Service, Ingress, ConfigMap/Secret, HPA, probes, лимиты CPU/RAM.' },
+            { id: 'in12', level: 3, name: 'Стратегии деплоя и надёжности', hint: 'Blue-green, canary, feature flags, бэкапы с проверкой восстановления, RPO/RTO.' }
+          ]
+        },
+        {
+          id: 'sysdesign',
+          title: '8. Системный дизайн (System Design) и Highload',
+          desc: 'Уровень мидла и выше — умение спроектировать систему целиком, а не только один эндпоинт.',
+          topics: [
+            { id: 'sd1', level: 2, name: 'Сбор требований и оценки «на салфетке»', hint: 'Функциональные vs нефункциональные требования, расчёт RPS, пиков, памяти и трафика.' },
+            { id: 'sd2', level: 2, name: 'Стратегии кэширования и проблемы кэша', hint: 'Cache-aside, write-through/behind, инвалидация, thundering herd / cache stampede, penetration.' },
+            { id: 'sd3', level: 2, name: 'S3 / Object Storage и pre-signed URLs', hint: 'Почему файлы не льют через бэкенд и не хранят BLOB-ами в Postgres.' },
+            { id: 'sd4', level: 3, name: 'CAP / PACELC, кворумы и split-brain', hint: 'Трезвое понимание компромисса consistency vs availability при разделении сети.' },
+            { id: 'sd5', level: 3, name: 'Консенсус (Raft) и распределённые блокировки', hint: 'Leader election, fencing tokens, почему Redis-lock не всегда безопасен для денег.' },
+            { id: 'sd6', level: 3, name: 'Типовой кейс: сокращатель ссылок и rate limiter', hint: 'Генерация уникальных ID (Snowflake/UUIDv7), редиректы, горячие ключи.' },
+            { id: 'sd7', level: 3, name: 'Типовой кейс: лента новостей, чат, уведомления', hint: 'Fan-out on write vs read, хранение истории сообщений, retry доставки уведомлений.' },
+            { id: 'sd8', level: 3, name: 'Типовой кейс: платежи и двойная запись (Ledger)', hint: 'Идемпотентность платежей, неизменяемый журнал проводок, сверка (reconciliation).' },
+            { id: 'sd9', level: 3, name: 'Культура инцидентов и post-mortem', hint: 'Root cause analysis без поиска виноватых, runbooks, SLO / SLI / Error Budget.' }
+          ]
+        },
+        {
+          id: 'ai_modern',
+          title: '9. Инженерная работа с AI и LLM-интеграции',
+          desc: 'Стандарт 2026+: AI ускоряет рутину, но ответственность за архитектуру, безопасность и баги остаётся на тебе.',
+          topics: [
+            { id: 'ai1', level: 1, name: 'Контекст-инжиниринг и работа с CLI AI-агентами', hint: 'Формулировка точных спецификаций, ограничений и границ задачи вместо общих промптов.' },
+            { id: 'ai2', level: 1, name: 'Верификация и ревью AI-кода', hint: 'Поиск тихих багов (гонки, инъекции, неверные edge cases, устаревшие API), проверка тестами и линтерами.' },
+            { id: 'ai3', level: 2, name: 'Интеграция LLM API в бэкенд', hint: 'Streaming ответов, таймауты, ретраи, structured outputs (JSON schema), учёт токенов и цены.' },
+            { id: 'ai4', level: 2, name: 'Базовый RAG (Retrieval-Augmented Generation)', hint: 'Чанкинг, эмбеддинги, векторный + гибридный поиск (BM25 + vector), оценка качества ответов.' },
+            { id: 'ai5', level: 3, name: 'Tool calling, агентские пайплайны и защита от prompt injection', hint: 'Изоляция прав инструментов, валидация действий модели, guardrails и аудит вызовов.' }
+          ]
+        },
+        {
+          id: 'english_soft',
+          title: '10. Технический английский и IC-коммуникация',
+          desc: 'Обязательный второй инструмент для роли IC и любой релокации в Европу.',
+          topics: [
+            { id: 'en1', level: 1, name: 'Чтение документации, RFC, GitHub issues и ошибок без переводчика', hint: 'Базовый технический словарь + интерфейс ОС/IDE/поиск только на английском.' },
+            { id: 'en2', level: 1, name: 'Письменная инженерная ясность', hint: 'Понятные описания PR, баг-репорты (steps / expected / actual), короткие README.' },
+            { id: 'en3', level: 1, name: 'Поведение на техсобесе: мыслить вслух', hint: 'Не молчать и не сдаваться на «не знаю» — уточнять ограничения, формулировать гипотезу.' },
+            { id: 'en4', level: 2, name: 'Короткие ADR (Architecture Decision Records)', hint: 'Фиксировать контекст, выбранное решение, альтернативы и последствия на 1 страницу.' },
+            { id: 'en5', level: 2, name: 'Разговорный английский (к уровню B2)', hint: 'Объяснить архитектуру своего проекта и пройти зарубежное тех. интервью.' }
+          ]
+        }
+      ];
+
+      const LEVEL_LABELS = { 1: 'Ур. 1 · База', 2: 'Ур. 2 · Мидл', 3: 'Ур. 3 · Highload' };
+
+      const defaultState = {
+        checks: {},
+        openModules: { os_linux: true, algos: true, networks: true, db: true }
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return {
+            checks: parsed.checks || {},
+            openModules: parsed.openModules || structuredClone(defaultState.openModules)
+          };
+        } catch {
+          return structuredClone(defaultState);
+        }
+      }
+
+      let state = loadState();
+      let activeLevel = 'all';
+      let onlyUnchecked = false;
+      let searchQuery = '';
+      let highlightedId = null;
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function allTopics() {
+        const list = [];
+        MODULES.forEach(m => m.topics.forEach(t => list.push({ ...t, moduleId: m.id, moduleTitle: m.title })));
+        return list;
+      }
+
+      function updateStats() {
+        const all = allTopics();
+        const doneAll = all.filter(t => state.checks[t.id]).length;
+        const setBar = (valId, barId, done, total) => {
+          document.getElementById(valId).textContent = `${done} / ${total}`;
+          document.getElementById(barId).style.width = total ? `${Math.round((done / total) * 100)}%` : '0%';
+        };
+
+        setBar('stat-all', 'bar-all', doneAll, all.length);
+        [1, 2, 3].forEach(lvl => {
+          const subset = all.filter(t => t.level === lvl);
+          const done = subset.filter(t => state.checks[t.id]).length;
+          setBar(`stat-l${lvl}`, `bar-l${lvl}`, done, subset.length);
+        });
+      }
+
+      function matchesFilter(topic) {
+        if (activeLevel !== 'all' && String(topic.level) !== activeLevel) return false;
+        if (onlyUnchecked && state.checks[topic.id]) return false;
+        if (searchQuery) {
+          const q = searchQuery.toLowerCase();
+          return (
+            topic.name.toLowerCase().includes(q) ||
+            (topic.hint || '').toLowerCase().includes(q)
+          );
+        }
+        return true;
+      }
+
+      function render() {
+        updateStats();
+        const root = document.getElementById('modules-root');
+        root.innerHTML = '';
+
+        let visibleModules = 0;
+        const forceOpen = !!searchQuery;
+
+        MODULES.forEach(mod => {
+          const filteredTopics = mod.topics.filter(matchesFilter);
+          if (filteredTopics.length === 0) return;
+          visibleModules++;
+
+          const modDoneTotal = mod.topics.filter(t => state.checks[t.id]).length;
+          const modPct = Math.round((modDoneTotal / mod.topics.length) * 100);
+          const isOpen = forceOpen || !!state.openModules[mod.id];
+
+          const el = document.createElement('section');
+          el.className = 'module' + (isOpen ? ' open' : '');
+          el.dataset.moduleId = mod.id;
+
+          el.innerHTML = `
+            <div class="module-head">
+              <div class="module-title-wrap">
+                <span class="caret">▶</span>
+                <span class="module-title">${mod.title}</span>
+              </div>
+              <div class="module-meta">
+                <div class="mod-mini-bar"><div class="mod-mini-fill" style="width:${modPct}%"></div></div>
+                <span class="mod-count">${modDoneTotal}/${mod.topics.length}</span>
+              </div>
+            </div>
+            <div class="mod-body">
+              <div class="mod-desc">${mod.desc}</div>
+              <div class="topics"></div>
+            </div>
+          `;
+
+          el.querySelector('.module-head').addEventListener('click', () => {
+            state.openModules[mod.id] = !state.openModules[mod.id];
+            saveState();
+            el.classList.toggle('open');
+          });
+
+          const topicsContainer = el.querySelector('.topics');
+          filteredTopics.forEach(topic => {
+            const done = !!state.checks[topic.id];
+            const row = document.createElement('label');
+            row.className = 'topic' + (done ? ' done' : '') + (highlightedId === topic.id ? ' highlight' : '');
+            row.id = 'topic-' + topic.id;
+            row.innerHTML = `
+              <input type="checkbox" ${done ? 'checked' : ''} />
+              <div class="topic-content">
+                <div class="topic-head">
+                  <span class="topic-name">${topic.name}</span>
+                  <span class="lvl-badge lvl-${topic.level}">${LEVEL_LABELS[topic.level]}</span>
+                </div>
+                <div class="topic-hint">${topic.hint}</div>
+              </div>
+            `;
+            row.querySelector('input').addEventListener('change', (e) => {
+              state.checks[topic.id] = e.target.checked;
+              if (highlightedId === topic.id && e.target.checked) highlightedId = null;
+              saveState();
+              render();
+            });
+            topicsContainer.appendChild(row);
+          });
+
+          root.appendChild(el);
+        });
+
+        if (visibleModules === 0) {
+          root.innerHTML = '<div class="empty">По текущим фильтрам ничего не найдено. Попробуй сбросить поиск или фильтр уровня.</div>';
+        }
+      }
+
+      // Filter events
+      document.querySelectorAll('#level-filters .chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#level-filters .chip').forEach(c => c.classList.remove('active'));
+          btn.classList.add('active');
+          activeLevel = btn.dataset.level;
+          render();
+        });
+      });
+
+      document.getElementById('only-unchecked').addEventListener('change', (e) => {
+        onlyUnchecked = e.target.checked;
+        render();
+      });
+
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim();
+        render();
+      });
+
+      // Expand / Collapse
+      document.getElementById('expand-all-btn').addEventListener('click', () => {
+        MODULES.forEach(m => { state.openModules[m.id] = true; });
+        saveState();
+        render();
+      });
+
+      document.getElementById('collapse-all-btn').addEventListener('click', () => {
+        state.openModules = {};
+        saveState();
+        render();
+      });
+
+      // Random topic pick
+      document.getElementById('random-btn').addEventListener('click', () => {
+        const candidates = allTopics().filter(t => {
+          if (state.checks[t.id]) return false;
+          if (activeLevel !== 'all' && String(t.level) !== activeLevel) return false;
+          return true;
+        });
+        if (!candidates.length) {
+          alert('В этом фильтре все темы уже закрыты!');
+          return;
+        }
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        highlightedId = pick.id;
+        state.openModules[pick.moduleId] = true;
+        saveState();
+        searchQuery = '';
+        document.getElementById('search-input').value = '';
+        render();
+
+        const banner = document.getElementById('pick-banner');
+        document.getElementById('pick-text').textContent = `${pick.name} (${pick.moduleTitle})`;
+        banner.classList.add('show');
+
+        const el = document.getElementById('topic-' + pick.id);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      document.getElementById('pick-close').addEventListener('click', () => {
+        highlightedId = null;
+        document.getElementById('pick-banner').classList.remove('show');
+        render();
+      });
+
+      // Export / Import / Reset
+      document.getElementById('export-btn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'backend-core-progress.json';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      const importInput = document.getElementById('import-file');
+      document.getElementById('import-btn').addEventListener('click', () => importInput.click());
+      importInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            state = {
+              checks: parsed.checks || {},
+              openModules: parsed.openModules || structuredClone(defaultState.openModules)
+            };
+            saveState();
+            render();
+          } catch {
+            alert('Не удалось прочитать JSON-файл.');
+          }
+        };
+        reader.readAsText(file);
+        importInput.value = '';
+      });
+
+      document.getElementById('reset-btn').addEventListener('click', () => {
+        if (confirm('Сбросить все отмеченные галочки?')) {
+          state = structuredClone(defaultState);
+          highlightedId = null;
+          document.getElementById('pick-banner').classList.remove('show');
+          saveState();
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
