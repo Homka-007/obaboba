@@ -1,6 +1,6 @@
 const CACHE_PREFIX = 'stab-app-';
-const CACHE_NAME = `${CACHE_PREFIX}v8`;
-const ASSETS = ['./', './index.html', './extra.html', './plan.html', './p2p.html', './roadmap.html', './manifest.json', './icon.svg'];
+const CACHE_NAME = `${CACHE_PREFIX}v9`;
+const ASSETS = ['./', './index.html', './extra.html', './plan.html', './p2p.html', './roadmap.html', './manifest.json', './icon.svg', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 const TIMEOUT_MS = 10000;
 
 self.addEventListener('install', (e) => {
