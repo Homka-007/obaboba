@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#050208" />
+  <meta property="og:title" content="Ликскскс — Ночной сад" />
+  <meta property="og:description" content="Интерактивный ночной сад с мурчащими котиками и паучьей лилией из ASCII-огней." />
+  <title>Ликскскс — Ночной сад</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/main.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="scene-canvas" aria-label="Ночной сад Ликскскс"></canvas>
+
+    <div id="hotspots-layer" class="layer"></div>
+    <div id="cats-layer" class="layer"></div>
+    <div id="fx-layer" class="layer"></div>
+
+    <div id="intro-overlay" class="intro-overlay">
+      <div class="intro-badge">MIDNIGHT CAT GARDEN</div>
+      <h1 id="intro-title" class="intro-title">Ликскскс</h1>
+      <p id="intro-hint" class="intro-hint">Постучи по коробке (0 / 3)</p>
+    </div>
+
+    <header id="hud-top" class="hud hud-top is-hidden">
+      <div class="brand">
+        <span class="brand-name" id="brand-name">Ликскскс</span>
+        <span class="brand-sub" id="brand-sub">ночной сад мурчащих огней</span>
+      </div>
+      <div class="hud-stats">
+        <div class="purr-pill" title="Уровень мурчания — погладь котика">
+          <span class="purr-label">мур</span>
+          <div id="purr-wrap" class="purr-bar"><div id="purr-fill" class="purr-fill"></div></div>
+        </div>
+        <button id="btn-progress" class="stat-pill" type="button" title="Открыть карточки">
+          <span id="progress-text">0 / 6</span>
+        </button>
+      </div>
+    </header>
+
+    <nav id="hud-bottom" class="hud hud-bottom is-hidden" aria-label="Управление садом">
+      <button id="btn-call" class="dock-btn dock-btn-accent" type="button">
+        <span>Кс-кс-кс</span>
+      </button>
+      <button id="btn-bloom" class="dock-btn" type="button">
+        <span>Расцвести</span>
+      </button>
+<button id="btn-audio" class="dock-btn" type="button" aria-pressed="true">
+        <span id="audio-label">Звук: вкл</span>
+      </button>
+      <button id="btn-reset" class="dock-btn dock-btn-ghost" type="button" title="Вернуться к коробке">
+        <span>Коробка</span>
+      </button>
+    </nav>
+
+    <div id="modal-backdrop" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div id="modal-card" class="modal-card">
+        <button id="modal-close" class="modal-close" type="button" aria-label="Закрыть">×</button>
+        <div id="modal-index" class="modal-index">Секрет 1 / 6</div>
+        <div id="modal-visual" class="modal-visual"></div>
+        <h2 id="modal-title" class="modal-title"></h2>
+        <p id="modal-subtitle" class="modal-subtitle"></p>
+        <p id="modal-text" class="modal-text"></p>
+        <div class="modal-nav">
+          <button id="modal-prev" class="dock-btn" type="button">← Назад</button>
+          <button id="modal-next" class="dock-btn dock-btn-accent" type="button">Дальше →</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="preloader" class="preloader">
+      <div class="preloader-glyph">* * *</div>
+      <div class="preloader-text">зажигаем огоньки...</div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js?v=11"></script>
+</body>
+</html>
