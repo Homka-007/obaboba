@@ -21,7 +21,7 @@ export class BoxIntro {
         phase: this.rng() * TAU,
         speed: 0.8 + this.rng() * 1.8,
         char: this.rng() < 0.25 ? "\u2727" : this.rng() < 0.6 ? "*" : ".",
-        size: this.rng() < 0.2 ? 12 : 8
+        size: this.rng() < 0.2 ? 12 : 9
       });
     }
   }
@@ -40,16 +40,16 @@ export class BoxIntro {
   spawnBurst(cx, cy, count = 24, chars = ["\u2665", "\u2661", "\u2727", "*", "+"]) {
     for (let i = 0; i < count; i++) {
       const a = Math.random() * TAU;
-      const spd = 65 + Math.random() * 195;
+      const spd = 75 + Math.random() * 210;
       this.sparks.push({
-        x: cx + (Math.random() - 0.5) * 44,
-        y: cy + (Math.random() - 0.5) * 24,
+        x: cx + (Math.random() - 0.5) * 54,
+        y: cy + (Math.random() - 0.5) * 28,
         vx: Math.cos(a) * spd,
-        vy: Math.sin(a) * spd - 78,
+        vy: Math.sin(a) * spd - 85,
         life: 0,
         maxLife: 0.9 + Math.random() * 0.95,
         char: chars[Math.floor(Math.random() * chars.length)],
-        size: 10 + Math.random() * 9,
+        size: 11 + Math.random() * 9,
         gold: Math.random() < 0.35
       });
     }
@@ -67,7 +67,7 @@ export class BoxIntro {
 
     this.opening = true;
     this.openTimer = 0;
-    this.spawnBurst(w * 0.5, h * 0.45, 58, [
+    this.spawnBurst(w * 0.5, h * 0.44, 60, [
       "\u2665", "\u2661", "\u2727",
       "\u043c\u044f\u0443",
       "\u6211\u7231\u4f60",
@@ -99,8 +99,8 @@ export class BoxIntro {
 
   render(ctx, w, h) {
     const bg = ctx.createRadialGradient(w * 0.5, h * 0.48, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-    bg.addColorStop(0, "#1d0719");
-    bg.addColorStop(0.55, "#0a030c");
+    bg.addColorStop(0, "#190616");
+    bg.addColorStop(0.55, "#09020b");
     bg.addColorStop(1, "#030106");
     ctx.globalAlpha = 1;
     ctx.fillStyle = bg;
@@ -119,26 +119,26 @@ export class BoxIntro {
     }
 
     const shakeEnv = this.shakeTime < 0.7 ? Math.exp(-6.5 * this.shakeTime) : 0;
-    const shakeYaw = Math.sin(this.shakeTime * 46) * 0.09 * shakeEnv;
-    const yaw = 0.42 + Math.sin(this.time * 0.48) * 0.28 + shakeYaw;
-    const pitch = -0.46 + Math.sin(this.time * 0.7) * 0.03;
-    const bob = Math.sin(this.time * 1.9) * 0.035;
+    const shakeYaw = Math.sin(this.shakeTime * 46) * 0.08 * shakeEnv;
+    const yaw = 0.34 + Math.sin(this.time * 0.44) * 0.16 + shakeYaw;
+    const pitch = -0.45 + Math.sin(this.time * 0.68) * 0.025;
+    const bob = Math.sin(this.time * 1.8) * 0.03;
 
     let lidAngle = 0.0;
-    if (this.taps === 1) lidAngle = 0.11 * Math.max(0, spring(this.shakeTime * 1.35));
-    if (this.taps === 2) lidAngle = 0.52 + 0.03 * Math.sin(this.time * 4.0);
-    if (this.opening) lidAngle = lerp(0.52, 1.66, smooth(0, 0.55, this.openProgress));
+    if (this.taps === 1) lidAngle = 0.12 * Math.max(0, spring(this.shakeTime * 1.35));
+    if (this.taps === 2) lidAngle = 0.62 + 0.02 * Math.sin(this.time * 3.8);
+    if (this.opening) lidAngle = lerp(0.62, 1.66, smooth(0, 0.55, this.openProgress));
 
     const cx = w * 0.5;
-    const cy = h * 0.52;
-    const fov = Math.min(w * 0.95, h * 0.62);
-    const camDist = 4.25;
-    const S = 0.70;
-    const baseB = -0.48;
-    const rimT = 0.20;
-    const overhang = 0.05;
+    const cy = h * 0.53;
+    const fov = Math.min(w * 1.12, h * 0.74);
+    const camDist = 3.95;
+    const S = 0.86;
+    const baseB = -0.56;
+    const rimT = 0.24;
+    const overhang = 0.06;
     const lidPad = S + overhang;
-    const lidThick = 0.17;
+    const lidThick = 0.20;
     const zStart = -(2 * S + overhang);
     const zEnd = overhang;
     const zCenter = (zStart + zEnd) * 0.5;
@@ -150,10 +150,9 @@ export class BoxIntro {
     const lidPt = (lx, ly, lz) => [lx, rimT + (ly * cl - lz * sl), S + (ly * sl + lz * cl)];
     const lidN = (n) => [n[0], n[1] * cl - n[2] * sl, n[1] * sl + n[2] * cl];
 
-    // Непрозрачная заливка бархатной грани (убирает эффект "прозрачной сетки")
     const drawQuad = (corners, normal, fillRgb, edgeAlpha = 0.45) => {
       const wn = xformN(normal);
-      if (wn[2] > 0.02) return;
+      if (wn[2] > 0) return;
       const pts = corners.map((c) => project3D(xform(c), cx, cy, fov, camDist, 0));
       if (pts.some((p) => !p)) return;
       ctx.save();
@@ -172,14 +171,14 @@ export class BoxIntro {
       ctx.restore();
     };
 
-    const emitPoint = (target, pos, normal, rgb, size, glow = 0, forcedChar = null, forceAlpha = 1) => {
+    const emitPoint = (target, pos, normal, rgb, size, glow = 0, forcedChar = null, forceAlpha = 1, skipCull = false) => {
       const wn = xformN(normal);
-      if (wn[2] > 0.02) return;
+      if (!skipCull && wn[2] > 0) return;
       const pr = project3D(xform(pos), cx, cy, fov, camDist, 0);
       if (!pr) return;
       const frontLight = clamp(-wn[2], 0, 1);
       const topLight = clamp(wn[1], 0, 1);
-      const shade = clamp(0.36 + frontLight * 0.56 + topLight * 0.28 + glow, 0.24, 1.25);
+      const shade = clamp(0.38 + frontLight * 0.56 + topLight * 0.28 + glow, 0.26, 1.25);
       const cIdx = Math.min(TONE.length - 1, Math.max(1, Math.floor(shade * (TONE.length - 2))));
       target.push({
         x: pr.x, y: pr.y, z: pr.z,
@@ -199,106 +198,194 @@ export class BoxIntro {
     const redSide = [196, 38, 74];
     const redLid = [255, 78, 114];
     const redEdge = [255, 162, 186];
-    const redInner = [165, 28, 60];
+    const redInner = [145, 24, 52];
     const goldRib = [255, 214, 118];
 
-    // Тень под основанием коробки
-    const shadow = ctx.createRadialGradient(cx, cy + fov * 0.21, 14, cx, cy + fov * 0.18, fov * 0.44);
-    shadow.addColorStop(0, `rgba(255, 55, 100, ${(this.opening ? 0.36 : 0.24) * fade})`);
-    shadow.addColorStop(0.55, `rgba(95, 12, 42, ${0.14 * fade})`);
+    const shadow = ctx.createRadialGradient(cx, cy + fov * 0.24, 18, cx, cy + fov * 0.20, fov * 0.48);
+    shadow.addColorStop(0, `rgba(255, 55, 100, ${(this.opening ? 0.34 : 0.22) * fade})`);
+    shadow.addColorStop(0.55, `rgba(95, 12, 42, ${0.12 * fade})`);
     shadow.addColorStop(1, "rgba(0,0,0,0)");
     ctx.globalAlpha = 1;
     ctx.fillStyle = shadow;
     ctx.fillRect(0, 0, w, h);
 
-    // ===== СЛОЙ 1: Внутренность коробки + нижняя сторона открытой крышки =====
+    const lidTopWorldN = xformN(lidN([0, 1, 0]));
+    const lidTopVisible = lidTopWorldN[2] <= 0;
+
+    // ===== СЛОЙ 1: Тёмная внутренность + бантик позади открытой крышки + внутренняя сторона крышки =====
     const backPts = [];
     if (lidAngle > 0.04) {
-      // Внутреннее дно
-      drawQuad([[-S, baseB + 0.02, -S], [S, baseB + 0.02, -S], [S, baseB + 0.02, S], [-S, baseB + 0.02, S]], [0, 1, 0], [34, 8, 22], 0.2);
-      // Внутренние стенки (задняя и боковые)
-      drawQuad([[-S, baseB, S], [S, baseB, S], [S, rimT, S], [-S, rimT, S]], [0, 0, -1], [46, 10, 26], 0.32);
-      drawQuad([[-S, baseB, -S], [-S, baseB, S], [-S, rimT, S], [-S, rimT, -S]], [1, 0, 0], [36, 8, 22], 0.25);
-      drawQuad([[S, baseB, S], [S, baseB, -S], [S, rimT, -S], [S, rimT, S]], [-1, 0, 0], [36, 8, 22], 0.25);
+      drawQuad([[-S, baseB + 0.02, -S], [S, baseB + 0.02, -S], [S, baseB + 0.02, S], [-S, baseB + 0.02, S]], [0, 1, 0], [8, 2, 7], 0.14);
+      drawQuad([[-S, baseB, S], [S, baseB, S], [S, rimT, S], [-S, rimT, S]], [0, 0, -1], [11, 3, 9], 0.18);
+      drawQuad([[-S, baseB, -S], [-S, baseB, S], [-S, rimT, S], [-S, rimT, -S]], [1, 0, 0], [9, 2, 8], 0.15);
+      drawQuad([[S, baseB, S], [S, baseB, -S], [S, rimT, -S], [S, rimT, S]], [-1, 0, 0], [9, 2, 8], 0.15);
 
-      // Внутренняя сторона крышки (теперь плотная и чёткая!)
+      // Когда верх крышки отвёрнут назад — рисуем бантик ДО крышки, чтобы сама крышка его честно перекрывала!
+      if (!lidTopVisible) {
+        const bowBehind = [];
+        for (let i = 0; i < 28; i++) {
+          const t = (i / 28) * TAU;
+          const bx = Math.sin(t) * 0.42;
+          const by = Math.abs(Math.sin(t * 2)) * 0.26 + lidThick + 0.05;
+          const bz = zCenter + Math.cos(t) * 0.13;
+          emitPoint(bowBehind, lidPt(bx, by, bz), [0, 0, -1], goldRib, 12, 0.28, "*", 1, true);
+        }
+        drawList(bowBehind);
+      }
+
       drawQuad(
         [lidPt(-lidPad, 0.01, zStart), lidPt(lidPad, 0.01, zStart), lidPt(lidPad, 0.01, zEnd), lidPt(-lidPad, 0.01, zEnd)],
         lidN([0, -1, 0]),
-        [58, 12, 32],
-        0.52
+        [36, 8, 22],
+        0.42
       );
-      const lInSteps = 10;
+      const lInSteps = 14;
       for (let ix = 0; ix < lInSteps; ix++) {
         const lx = -lidPad + (2 * lidPad * ix) / (lInSteps - 1);
         for (let iz = 0; iz < lInSteps; iz++) {
           const lz = lerp(zStart, zEnd, iz / (lInSteps - 1));
           const isRim = ix === 0 || ix === lInSteps - 1 || iz === 0 || iz === lInSteps - 1;
-          emitPoint(backPts, lidPt(lx, 0.01, lz), lidN([0, -1, 0]), isRim ? redEdge : redInner, isRim ? 10 : 9, 0.14, isRim ? "+" : ":");
+          emitPoint(backPts, lidPt(lx, 0.01, lz), lidN([0, -1, 0]), isRim ? redEdge : redInner, isRim ? 10 : 9, 0.08, isRim ? "+" : ":");
         }
       }
-
-      // Мягкий луч света, поднимающийся из щели коробки
-      const beamP = project3D(xform([0, rimT + 0.12, -0.1]), cx, cy, fov, camDist, 0);
-      if (beamP) {
-        const gRad = fov * (0.28 + clamp(lidAngle, 0, 1.2) * 0.16);
-        const beam = ctx.createRadialGradient(beamP.x, beamP.y, 4, beamP.x, beamP.y - 20, gRad);
-        beam.addColorStop(0, `rgba(255, 165, 200, ${0.42 * fade})`);
-        beam.addColorStop(0.5, `rgba(255, 70, 120, ${0.14 * fade})`);
-        beam.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = beam;
-        ctx.fillRect(beamP.x - gRad, beamP.y - gRad - 20, gRad * 2, gRad * 2);
-      }
-
       drawList(backPts);
     }
 
-    // ===== СЛОЙ 2: Выглядывающий котик (прямо внутри коробки, за передней стенкой!) =====
+    // ===== СЛОЙ 2: Котик внутри тёмной коробки =====
+    let drawPaws = false;
     if (this.taps >= 2) {
-      const lift = this.opening ? lerp(0, 0.42, smooth(0, 0.45, this.openProgress)) : 0.0;
-      const baseY = rimT + 0.20 + lift;
-      const earL = project3D(xform([-0.26, baseY + 0.22, -0.16]), cx, cy, fov, camDist, 0);
-      const earR = project3D(xform([0.26, baseY + 0.22, -0.16]), cx, cy, fov, camDist, 0);
-      const pL = project3D(xform([-0.20, baseY, -0.20]), cx, cy, fov, camDist, 0);
-      const pR = project3D(xform([0.20, baseY, -0.20]), cx, cy, fov, camDist, 0);
-      if (pL && pR && earL && earR) {
-        const blink = Math.sin(this.time * 2.7) > 0.96;
+      drawPaws = true;
+      const lift = this.opening ? lerp(0, 0.44, smooth(0, 0.45, this.openProgress)) : 0.0;
+      const headY = rimT + 0.17 + lift;
+      const hz = -0.22;
+      const pt = (x, y, z = hz) => project3D(xform([x, y, z]), cx, cy, fov, camDist, 0);
+
+      const earL0 = pt(-0.34, headY + 0.13);
+      const earL1 = pt(-0.26, headY + 0.37);
+      const earL2 = pt(-0.11, headY + 0.17);
+      const headTop = pt(0.0, headY + 0.21);
+      const earR0 = pt(0.11, headY + 0.17);
+      const earR1 = pt(0.26, headY + 0.37);
+      const earR2 = pt(0.34, headY + 0.13);
+
+      const cheekL = pt(-0.37, headY - 0.06);
+      const cheekR = pt(0.37, headY - 0.06);
+      const chin = pt(0.0, headY - 0.22);
+
+      const eyeL = pt(-0.15, headY + 0.04, hz - 0.02);
+      const eyeR = pt(0.15, headY + 0.04, hz - 0.02);
+      const blushL = pt(-0.25, headY - 0.04, hz - 0.01);
+      const blushR = pt(0.25, headY - 0.04, hz - 0.01);
+      const nose = pt(0.0, headY - 0.03, hz - 0.02);
+      const smileL = pt(-0.08, headY - 0.07, hz - 0.02);
+      const smileM = pt(0.0, headY - 0.06, hz - 0.02);
+      const smileR = pt(0.08, headY - 0.07, hz - 0.02);
+      const smileBL = pt(-0.04, headY - 0.095, hz - 0.02);
+      const smileBR = pt(0.04, headY - 0.095, hz - 0.02);
+
+      const wL1a = pt(-0.27, headY - 0.02); const wL1b = pt(-0.46, headY + 0.01);
+      const wL2a = pt(-0.27, headY - 0.06); const wL2b = pt(-0.45, headY - 0.09);
+      const wR1a = pt(0.27, headY - 0.02);  const wR1b = pt(0.46, headY + 0.01);
+      const wR2a = pt(0.27, headY - 0.06);  const wR2b = pt(0.45, headY - 0.09);
+
+      if (earL0 && earL1 && earL2 && headTop && earR0 && earR1 && earR2 && cheekL && cheekR && chin && eyeL && eyeR && nose) {
+        const blink = Math.sin(this.time * 2.6) > 0.96;
         ctx.save();
         ctx.globalAlpha = fade;
-        ctx.fillStyle = "#2c0d24";
-        ctx.strokeStyle = "#ff9ab5";
-        ctx.lineWidth = 1.8;
-        ctx.lineJoin = "round";
         ctx.lineCap = "round";
-        for (const [ep, side] of [[earL, -1], [earR, 1]]) {
+        ctx.lineJoin = "round";
+
+        ctx.fillStyle = "rgba(38, 18, 36, 0.92)";
+        ctx.beginPath();
+        ctx.moveTo(cheekL.x, cheekL.y);
+        ctx.quadraticCurveTo(earL0.x, earL0.y, earL2.x, earL2.y);
+        ctx.quadraticCurveTo(headTop.x, headTop.y, earR0.x, earR0.y);
+        ctx.quadraticCurveTo(earR2.x, earR2.y, cheekR.x, cheekR.y);
+        ctx.lineTo(chin.x, chin.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#ffa8c2";
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(cheekL.x, cheekL.y);
+        ctx.lineTo(earL0.x, earL0.y);
+        ctx.lineTo(earL1.x, earL1.y);
+        ctx.lineTo(earL2.x, earL2.y);
+        ctx.quadraticCurveTo(headTop.x, headTop.y, earR0.x, earR0.y);
+        ctx.lineTo(earR1.x, earR1.y);
+        ctx.lineTo(earR2.x, earR2.y);
+        ctx.lineTo(cheekR.x, cheekR.y);
+        ctx.stroke();
+
+        if (blushL && blushR) {
+          ctx.fillStyle = "rgba(255, 118, 155, 0.42)";
+          for (const b of [blushL, blushR]) {
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y, 7, 3.8, 0, 0, TAU);
+            ctx.fill();
+          }
+        }
+
+        for (const p of [eyeL, eyeR]) {
+          if (blink) {
+            ctx.strokeStyle = "#ffd88a";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y + 1, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = "#ffd97d";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 9.2, 0, TAU);
+            ctx.fill();
+
+            ctx.fillStyle = "#1a0818";
+            ctx.beginPath();
+            ctx.arc(p.x, p.y + 0.5, 5.4, 0, TAU);
+            ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(p.x + 2.4, p.y - 2.3, 2.3, 0, TAU);
+            ctx.arc(p.x - 1.8, p.y + 2.1, 1.1, 0, TAU);
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = "#ff789e";
+        ctx.beginPath();
+        ctx.moveTo(nose.x - 4, nose.y - 2);
+        ctx.lineTo(nose.x + 4, nose.y - 2);
+        ctx.lineTo(nose.x, nose.y + 3);
+        ctx.closePath();
+        ctx.fill();
+
+        if (smileL && smileM && smileR && smileBL && smileBR) {
+          ctx.strokeStyle = "#ffc4d6";
+          ctx.lineWidth = 1.7;
           ctx.beginPath();
-          ctx.moveTo(ep.x - side * 12, ep.y + 10);
-          ctx.lineTo(ep.x + side * 4, ep.y - 12);
-          ctx.lineTo(ep.x + side * 14, ep.y + 12);
-          ctx.fill();
+          ctx.moveTo(smileL.x, smileL.y);
+          ctx.quadraticCurveTo(smileBL.x, smileBL.y, smileM.x, smileM.y);
+          ctx.quadraticCurveTo(smileBR.x, smileBR.y, smileR.x, smileR.y);
           ctx.stroke();
         }
-        ctx.fillStyle = "#ffe58a";
-        ctx.shadowColor = "#ffd479";
-        ctx.shadowBlur = 16;
-        for (const p of [pL, pR]) {
-          ctx.beginPath();
-          ctx.ellipse(p.x, p.y, 9, blink ? 1.5 : 10.5, 0, 0, TAU);
-          ctx.fill();
-          if (!blink) {
-            ctx.fillStyle = "#180512";
+
+        ctx.strokeStyle = "rgba(255, 195, 215, 0.72)";
+        ctx.lineWidth = 1.4;
+        for (const [a, b] of [[wL1a, wL1b], [wL2a, wL2b], [wR1a, wR1b], [wR2a, wR2b]]) {
+          if (a && b) {
             ctx.beginPath();
-            ctx.ellipse(p.x, p.y, 3.1, 7.2, 0, 0, TAU);
-            ctx.fill();
-            ctx.fillStyle = "#ffe58a";
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo(b.x, b.y);
+            ctx.stroke();
           }
         }
         ctx.restore();
       }
     }
 
-    // ===== СЛОЙ 3: Внешние стенки корпуса (сплошной бархат + яркие ASCII-символы) =====
+    // ===== СЛОЙ 3: Плотные внешние стенки корпуса (21x12) =====
     drawQuad([[-S, baseB, -S], [S, baseB, -S], [S, rimT, -S], [-S, rimT, -S]], [0, 0, -1], [48, 9, 24], 0.55);
     drawQuad([[S, baseB, S], [-S, baseB, S], [-S, rimT, S], [S, rimT, S]], [0, 0, 1], [48, 9, 24], 0.55);
     drawQuad([[-S, baseB, S], [-S, baseB, -S], [-S, rimT, -S], [-S, rimT, S]], [-1, 0, 0], [34, 6, 18], 0.48);
@@ -306,11 +393,11 @@ export class BoxIntro {
     drawQuad([[-S, baseB, S], [S, baseB, S], [S, baseB, -S], [-S, baseB, -S]], [0, -1, 0], [24, 4, 12], 0.35);
 
     const frontPts = [];
-    const nx = 13;
-    const ny = 7;
+    const nx = 21;
+    const ny = 12;
     for (let ix = 0; ix < nx; ix++) {
       const u = -S + (2 * S * ix) / (nx - 1);
-      const isRib = Math.abs(u) < 0.11;
+      const isRib = Math.abs(u) < 0.14;
       const isBorder = ix === 0 || ix === nx - 1;
       for (let iy = 0; iy < ny; iy++) {
         const v = lerp(baseB, rimT, iy / (ny - 1));
@@ -318,14 +405,14 @@ export class BoxIntro {
         const edge = isBorder || isRowEdge;
         const col = isRib ? goldRib : edge ? redEdge : redFront;
         const ch = isRib ? "#" : (edge ? (isBorder && isRowEdge ? "+" : isRowEdge ? "=" : "|") : null);
-        const sz = isRib ? 11 : edge ? 10 : 9;
-        emitPoint(frontPts, [u, v, -S], [0, 0, -1], col, sz, isRib ? 0.22 : 0.08, ch);
-        emitPoint(frontPts, [u, v, S], [0, 0, 1], col, sz, isRib ? 0.22 : 0.08, ch);
+        const sz = isRib ? 12 : edge ? 11 : 10;
+        emitPoint(frontPts, [u, v, -S], [0, 0, -1], col, sz, isRib ? 0.22 : 0.10, ch);
+        emitPoint(frontPts, [u, v, S], [0, 0, 1], col, sz, isRib ? 0.22 : 0.10, ch);
       }
     }
     for (let iz = 0; iz < nx; iz++) {
       const vZ = -S + (2 * S * iz) / (nx - 1);
-      const isRib = Math.abs(vZ) < 0.11;
+      const isRib = Math.abs(vZ) < 0.14;
       const isBorder = iz === 0 || iz === nx - 1;
       for (let iy = 0; iy < ny; iy++) {
         const v = lerp(baseB, rimT, iy / (ny - 1));
@@ -333,17 +420,19 @@ export class BoxIntro {
         const edge = isBorder || isRowEdge;
         const col = isRib ? goldRib : edge ? redEdge : redSide;
         const ch = isRib ? "#" : (edge ? (isBorder && isRowEdge ? "+" : isRowEdge ? "=" : "|") : null);
-        const sz = isRib ? 11 : edge ? 10 : 9;
-        emitPoint(frontPts, [-S, v, vZ], [-1, 0, 0], col, sz, isRib ? 0.18 : 0.06, ch);
-        emitPoint(frontPts, [S, v, vZ], [1, 0, 0], col, sz, isRib ? 0.18 : 0.06, ch);
+        const sz = isRib ? 12 : edge ? 11 : 10;
+        emitPoint(frontPts, [-S, v, vZ], [-1, 0, 0], col, sz, isRib ? 0.18 : 0.08, ch);
+        emitPoint(frontPts, [S, v, vZ], [1, 0, 0], col, sz, isRib ? 0.18 : 0.08, ch);
       }
     }
 
-    // ===== СЛОЙ 4: Внешняя поверхность крышки и её полные бортики =====
-    drawQuad(
-      [lidPt(-lidPad, lidThick, zStart), lidPt(lidPad, lidThick, zStart), lidPt(lidPad, lidThick, zEnd), lidPt(-lidPad, lidThick, zEnd)],
-      lidN([0, 1, 0]), [68, 12, 32], 0.58
-    );
+    // ===== СЛОЙ 4: Плотная крышка (17x17) + бантик только когда верх крышки виден =====
+    if (lidTopVisible) {
+      drawQuad(
+        [lidPt(-lidPad, lidThick, zStart), lidPt(lidPad, lidThick, zStart), lidPt(lidPad, lidThick, zEnd), lidPt(-lidPad, lidThick, zEnd)],
+        lidN([0, 1, 0]), [68, 12, 32], 0.58
+      );
+    }
     drawQuad(
       [lidPt(-lidPad, 0, zStart), lidPt(lidPad, 0, zStart), lidPt(lidPad, lidThick, zStart), lidPt(-lidPad, lidThick, zStart)],
       lidN([0, 0, -1]), [52, 10, 26], 0.52
@@ -361,45 +450,76 @@ export class BoxIntro {
       lidN([1, 0, 0]), [38, 7, 20], 0.45
     );
 
-    const lSteps = 11;
+    const lSteps = 17;
+    const skirtRows = [0, lidThick * 0.33, lidThick * 0.66, lidThick];
     for (let ix = 0; ix < lSteps; ix++) {
       const lx = -lidPad + (2 * lidPad * ix) / (lSteps - 1);
-      const ribX = Math.abs(lx) < 0.11;
+      const ribX = Math.abs(lx) < 0.14;
       const edgeX = ix === 0 || ix === lSteps - 1;
-      for (let iz = 0; iz < lSteps; iz++) {
-        const lz = lerp(zStart, zEnd, iz / (lSteps - 1));
-        const ribZ = Math.abs(lz - zCenter) < 0.11;
-        const edgeZ = iz === 0 || iz === lSteps - 1;
-        const rib = ribX || ribZ;
-        const edge = edgeX || edgeZ;
-        emitPoint(frontPts, lidPt(lx, lidThick, lz), lidN([0, 1, 0]), rib ? goldRib : edge ? redEdge : redLid, rib ? 10 : 9, rib ? 0.24 : 0.08, rib ? "#" : edge ? "+" : null);
+      if (lidTopVisible) {
+        for (let iz = 0; iz < lSteps; iz++) {
+          const lz = lerp(zStart, zEnd, iz / (lSteps - 1));
+          const ribZ = Math.abs(lz - zCenter) < 0.14;
+          const edgeZ = iz === 0 || iz === lSteps - 1;
+          const rib = ribX || ribZ;
+          const edge = edgeX || edgeZ;
+          emitPoint(frontPts, lidPt(lx, lidThick, lz), lidN([0, 1, 0]), rib ? goldRib : edge ? redEdge : redLid, rib ? 11 : 10, rib ? 0.24 : 0.10, rib ? "#" : edge ? "+" : null);
+        }
       }
-      for (const ly of [0, lidThick * 0.5, lidThick]) {
-        const ch = ribX ? "#" : (ly === lidThick * 0.5 ? "*" : "=");
-        emitPoint(frontPts, lidPt(lx, ly, zStart), lidN([0, 0, -1]), ribX ? goldRib : redFront, ribX ? 10 : 9, ribX ? 0.22 : 0.08, ch);
-        emitPoint(frontPts, lidPt(lx, ly, zEnd), lidN([0, 0, 1]), ribX ? goldRib : redFront, ribX ? 10 : 9, ribX ? 0.22 : 0.08, ch);
+      for (let r = 0; r < skirtRows.length; r++) {
+        const ly = skirtRows[r];
+        const ch = ribX ? "#" : (r === 0 || r === 3 ? "=" : "*");
+        emitPoint(frontPts, lidPt(lx, ly, zStart), lidN([0, 0, -1]), ribX ? goldRib : redFront, ribX ? 11 : 10, ribX ? 0.22 : 0.09, ch);
+        emitPoint(frontPts, lidPt(lx, ly, zEnd), lidN([0, 0, 1]), ribX ? goldRib : redFront, ribX ? 11 : 10, ribX ? 0.22 : 0.09, ch);
       }
     }
     for (let iz = 0; iz < lSteps; iz++) {
       const lz = lerp(zStart, zEnd, iz / (lSteps - 1));
-      const ribZ = Math.abs(lz - zCenter) < 0.11;
-      for (const ly of [0, lidThick * 0.5, lidThick]) {
-        const ch = ribZ ? "#" : (ly === lidThick * 0.5 ? "*" : "=");
-        emitPoint(frontPts, lidPt(-lidPad, ly, lz), lidN([-1, 0, 0]), ribZ ? goldRib : redSide, ribZ ? 10 : 9, ribZ ? 0.2 : 0.06, ch);
-        emitPoint(frontPts, lidPt(lidPad, ly, lz), lidN([1, 0, 0]), ribZ ? goldRib : redSide, ribZ ? 10 : 9, ribZ ? 0.2 : 0.06, ch);
+      const ribZ = Math.abs(lz - zCenter) < 0.14;
+      for (let r = 0; r < skirtRows.length; r++) {
+        const ly = skirtRows[r];
+        const ch = ribZ ? "#" : (r === 0 || r === 3 ? "=" : "*");
+        emitPoint(frontPts, lidPt(-lidPad, ly, lz), lidN([-1, 0, 0]), ribZ ? goldRib : redSide, ribZ ? 11 : 10, ribZ ? 0.2 : 0.07, ch);
+        emitPoint(frontPts, lidPt(lidPad, ly, lz), lidN([1, 0, 0]), ribZ ? goldRib : redSide, ribZ ? 11 : 10, ribZ ? 0.2 : 0.07, ch);
       }
     }
 
-    // Золотой бантик сверху
-    for (let i = 0; i < 20; i++) {
-      const t = (i / 20) * TAU;
-      const bx = Math.sin(t) * 0.34;
-      const by = Math.abs(Math.sin(t * 2)) * 0.20 + lidThick + 0.06;
-      const bz = zCenter + Math.cos(t) * 0.11;
-      emitPoint(frontPts, lidPt(bx, by, bz), lidN([0, 0.7, -0.7]), goldRib, 12, 0.34, "*");
+    // Бантик рисуем поверх крышки, только пока видна верхняя грань крышки
+    if (lidTopVisible) {
+      for (let i = 0; i < 28; i++) {
+        const t = (i / 28) * TAU;
+        const bx = Math.sin(t) * 0.42;
+        const by = Math.abs(Math.sin(t * 2)) * 0.26 + lidThick + 0.05;
+        const bz = zCenter + Math.cos(t) * 0.13;
+        emitPoint(frontPts, lidPt(bx, by, bz), lidN([0, 1, 0]), goldRib, 12, 0.34, "*");
+      }
     }
 
     drawList(frontPts);
+
+    if (drawPaws && !this.opening) {
+      const pawL = project3D(xform([-0.26, rimT, -S - 0.02]), cx, cy, fov, camDist, 0);
+      const pawR = project3D(xform([0.26, rimT, -S - 0.02]), cx, cy, fov, camDist, 0);
+      if (pawL && pawR) {
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.fillStyle = "#3a1b37";
+        ctx.strokeStyle = "#ffa8c2";
+        ctx.lineWidth = 1.6;
+        for (const pw of [pawL, pawR]) {
+          ctx.beginPath();
+          ctx.ellipse(pw.x, pw.y + 1, 11, 7.5, 0, 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(pw.x - 4, pw.y + 3); ctx.lineTo(pw.x - 4, pw.y + 8);
+          ctx.moveTo(pw.x + 4, pw.y + 3); ctx.lineTo(pw.x + 4, pw.y + 8);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
     this.renderSparks(ctx);
     ctx.globalAlpha = 1;
   }

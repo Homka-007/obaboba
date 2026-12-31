@@ -201,7 +201,7 @@ export class GardenRenderer {
   }
 
   updateHotspots(dt, w, h) {
-    const catchRadius = 68;
+    const catchRadius = 34;
     for (const hs of this.hotspots) {
       if (hs.x === null) {
         const init = this.computeHotspotTarget(hs, w, h);

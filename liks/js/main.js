@@ -1,27 +1,27 @@
-import { GlyphAtlas } from "./glyph-atlas.js?v=11";
-import { BoxIntro } from "./box-intro.js?v=11";
-import { GardenRenderer } from "./garden-renderer.js?v=11";
-import { CatsController } from "./cats-controller.js?v=11";
-import { CardsUI } from "./ui-modal.js?v=11";
-import { SoundEngine } from "./audio.js?v=11";
+import { GlyphAtlas } from "./glyph-atlas.js?v=15";
+import { BoxIntro } from "./box-intro.js?v=15";
+import { GardenRenderer } from "./garden-renderer.js?v=15";
+import { CatsController } from "./cats-controller.js?v=15";
+import { CardsUI } from "./ui-modal.js?v=15";
+import { SoundEngine } from "./audio.js?v=15";
 
 const FALLBACK_CONTENT = {
   title: "Ликскскс",
-  subtitle: "ночной сад мурчащих огней",
+  subtitle: "ночной сад и котики",
   introTitle: "Ликскскс",
   introHints: [
     "Постучи по коробке (0 / 3)",
     "Там кто-то зашуршал... (1 / 3)",
-    "Видны ушки! Ещё разок (2 / 3)"
+    "Видны ушки и глазки! Ещё разок (2 / 3)"
   ],
-  meowPhrases: ["мяу", "meow", "ликс", "кс-кс-кс", "мур", "♥"],
+  meowPhrases: ["мяу", "meow", "ликс", "кс-кс-кс", "мур", "\u2665"],
   catQuotes: ["кс-кс-кс!", "мяу?", "мррр..."],
   cards: [
     {
       id: "card-1",
       title: "Ликскскс",
-      subtitle: "Секрет №1",
-      text: "Файл content.json не загрузился (если открыт через file://, запусти через локальный сервер или GitHub Pages).",
+      subtitle: "Огонёк 1",
+      text: "Не удалось загрузить data/content.json.",
       ascii: " /\\_/\\ \n( ^.^ )",
       image: ""
     }
@@ -39,274 +39,250 @@ async function loadContent() {
 }
 
 async function init() {
-  const content = await loadContent();
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await Promise.race([
-        document.fonts.ready,
-        new Promise((r) => setTimeout(r, 1400))
-      ]);
-    } catch (_) {}
-  }
-
-  document.getElementById("brand-name").textContent = content.title;
-  document.getElementById("brand-sub").textContent = content.subtitle;
-  document.getElementById("intro-title").textContent = content.introTitle || content.title;
-
-  const canvas = document.getElementById("scene-canvas");
-  const ctx = canvas.getContext("2d");
-  const introOverlay = document.getElementById("intro-overlay");
-  const introHint = document.getElementById("intro-hint");
-  const hudTop = document.getElementById("hud-top");
-  const hudBottom = document.getElementById("hud-bottom");
-  const purrFill = document.getElementById("purr-fill");
-  const btnCall = document.getElementById("btn-call");
-  const btnBloom = document.getElementById("btn-bloom");
-  const btnAudio = document.getElementById("btn-audio");
-  const audioLabel = document.getElementById("audio-label");
-  const btnReset = document.getElementById("btn-reset");
-  const btnProgress = document.getElementById("btn-progress");
   const preloader = document.getElementById("preloader");
-
-  const atlas = new GlyphAtlas();
-  const sound = new SoundEngine();
-  const boxIntro = new BoxIntro(atlas);
-  const garden = new GardenRenderer(atlas, content.meowPhrases);
-
-  let mode = "intro"; // "intro" | "garden"
-  let width = 1;
-  let height = 1;
-  let dpr = 1;
-  let purrLevel = 0;
-
-  const updateAudioUI = () => {
-    audioLabel.textContent = sound.muted ? "Звук: выкл" : "Звук: вкл";
-    btnAudio.setAttribute("aria-pressed", String(!sound.muted));
-  };
-  updateAudioUI();
-
-  const updatePurrUI = () => {
-    purrFill.style.width = `${Math.round(purrLevel * 100)}%`;
-    garden.setPurrBoost(purrLevel);
-  };
-
-  const addPurr = (amount) => {
-    purrLevel = Math.min(1, purrLevel + amount);
-    updatePurrUI();
-  };
-
-  const cats = new CatsController(
-    document.getElementById("cats-layer"),
-    document.getElementById("fx-layer"),
-    sound,
-    content.catQuotes,
-    addPurr
-  );
-
-  const cardsUI = new CardsUI(
-    document.getElementById("hotspots-layer"),
-    content.cards,
-    sound,
-    () => {
-      cats.celebrate();
-      garden.triggerCall(width, height);
-    }
-  );
-
-  function resize() {
-    width = window.innerWidth;
-    height = window.innerHeight;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.ceil(width * dpr);
-    canvas.height = Math.ceil(height * dpr);
-    canvas.style.width = `${width}px`;
-    canvas.style.height = `${height}px`;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    cats.layout(width, height);
-    cardsUI.layout(garden.getHotspotPositions(width, height));
-  }
-
-  window.addEventListener("resize", resize);
-  resize();
-
-  function enterGarden() {
-    mode = "garden";
-    introOverlay.classList.add("is-hidden");
-    hudTop.classList.remove("is-hidden");
-    hudBottom.classList.remove("is-hidden");
-    garden.resetBloom();
-    cats.layout(width, height);
-    cats.show();
-    cardsUI.layout(garden.getHotspotPositions(width, height));
-    cardsUI.showHotspots();
-    sound.playChime(2);
-  }
-
-  function enterIntro() {
-    mode = "intro";
-    cardsUI.close();
-    cardsUI.hideHotspots();
-    cats.hide();
-    hudTop.classList.add("is-hidden");
-    hudBottom.classList.add("is-hidden");
-    introOverlay.classList.remove("is-hidden");
-    boxIntro.reset();
-    introHint.textContent = content.introHints[0] || "Постучи по коробке (0 / 3)";
-  }
-
-  // Взаимодействие со сценой (мышь и тач)
-  canvas.addEventListener("pointerdown", (e) => {
-    sound.unlock();
-    if (mode === "intro") {
-      const res = boxIntro.tap(width, height);
-      sound.playBoxTap(res.taps);
-      if (res.taps < 3) {
-        introHint.textContent = content.introHints[res.taps] || `Ещё раз (${res.taps} / 3)`;
-        if (res.taps === 2) sound.playMeow(1.18);
-      } else {
-        introHint.textContent = "Ликскскс! ✧";
-        sound.playMeow(1.05);
-      }
-      return;
+  try {
+    const content = await loadContent();
+    if (document.fonts && document.fonts.ready) {
+      try {
+        await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+      } catch (_) {}
     }
 
-    const waterY = height * 0.70;
-    if (e.clientY >= waterY - 12) {
-      garden.onWaterTap(e.clientX, e.clientY, width, height);
-      sound.playSplash();
-    } else {
-      garden.addRipple(e.clientX, Math.max(waterY + 12, height * 0.76), 0.7);
-      garden.setPointer(e.clientX, e.clientY, width, height, true);
-    }
-  });
+    document.getElementById("brand-name").textContent = content.title;
+    document.getElementById("brand-sub").textContent = content.subtitle;
+    document.getElementById("intro-title").textContent = content.introTitle || content.title;
 
-  document.addEventListener("pointerleave", () => { garden.pointer.active = false; });
-  window.addEventListener("pointermove", (e) => {
-    if (mode === "garden") {
-      garden.setPointer(e.clientX, e.clientY, width, height, true);
-      cats.lookAt(e.clientX, e.clientY);
-    }
-  });
+    const canvas = document.getElementById("scene-canvas");
+    const ctx = canvas.getContext("2d");
+    const introOverlay = document.getElementById("intro-overlay");
+    const introHint = document.getElementById("intro-hint");
+    const hudTop = document.getElementById("hud-top");
+    const hudBottom = document.getElementById("hud-bottom");
+    const purrFill = document.getElementById("purr-fill");
+    const btnCall = document.getElementById("btn-call");
+    const btnBloom = document.getElementById("btn-bloom");
+    const btnAudio = document.getElementById("btn-audio");
+    const audioLabel = document.getElementById("audio-label");
+    const btnReset = document.getElementById("btn-reset");
+    const btnProgress = document.getElementById("btn-progress");
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    const fxLayer = document.getElementById("fx-layer");
 
-  // Кнопки HUD
-  btnCall.addEventListener("click", () => {
-    sound.unlock();
-    sound.playCall();
-    garden.triggerCall(width, height);
-    cats.callAll();
-  });
-  btnBloom.addEventListener("click", () => {
-    sound.unlock();
-    sound.playChime(4);
-    garden.triggerRebloom(width, height);
-  });
+    const atlas = new GlyphAtlas();
+    const sound = new SoundEngine();
+    const boxIntro = new BoxIntro(atlas);
+    const garden = new GardenRenderer(atlas, content.meowPhrases);
 
-  btnAudio.addEventListener("click", () => {
-    sound.toggleMute();
+    let mode = "intro";
+    let width = 1;
+    let height = 1;
+    let dpr = 1;
+    let purrLevel = 0;
+
+    const showToast = (msg) => {
+      const el = document.createElement("div");
+      el.className = "fx-bubble";
+      el.style.left = "50%";
+      el.style.top = "88px";
+      el.textContent = msg;
+      fxLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1950);
+    };
+
+    const updateAudioUI = () => {
+      audioLabel.textContent = sound.muted ? "Звук: выкл" : "Звук: вкл";
+      btnAudio.setAttribute("aria-pressed", String(!sound.muted));
+    };
     updateAudioUI();
-  });
 
-  btnReset.addEventListener("click", () => {
-    sound.unlock();
-    enterIntro();
-  });
+    const updatePurrUI = () => {
+      purrFill.style.width = `${Math.round(purrLevel * 100)}%`;
+      garden.setPurrBoost(purrLevel);
+    };
 
-  btnProgress.addEventListener("click", () => {
-    sound.unlock();
-    cardsUI.open(0);
-  });
+    const addPurr = (amount) => {
+      purrLevel = Math.min(1, purrLevel + amount);
+      updatePurrUI();
+    };
 
-  window.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && mode === "garden") {
-      e.preventDefault();
-      sound.unlock();
-      sound.playCall();
-      garden.triggerCall(width, height);
-      cats.callAll();
+    const cats = new CatsController(
+      document.getElementById("cats-layer"),
+      fxLayer,
+      sound,
+      content.catQuotes,
+      addPurr
+    );
+
+    const cardsUI = new CardsUI(
+      document.getElementById("hotspots-layer"),
+      content.cards,
+      sound,
+      () => {
+        cats.celebrate();
+        garden.triggerCall(width, height);
+      }
+    );
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      canvas.width = Math.ceil(width * dpr);
+      canvas.height = Math.ceil(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cats.layout(width, height);
+      cardsUI.layout(garden.getHotspotPositions(width, height));
     }
-  });
 
-  // Главный цикл (30 FPS + авто-снижение и сон при простое, чтобы не грузить ноут)
-  const modalBackdrop = document.getElementById("modal-backdrop");
-  let lastRenderTs = performance.now();
-  let lastInputTs = performance.now();
-  let paused = false;
-  let manualPause = false;
-  const fxLayer = document.getElementById("fx-layer");
+    window.addEventListener("resize", resize);
+    resize();
 
-  const showToast = (msg) => {
-    const el = document.createElement("div");
-    el.className = "fx-bubble";
-    el.style.left = "50%";
-    el.style.top = "88px";
-    el.textContent = msg;
-    fxLayer.appendChild(el);
-    setTimeout(() => el.remove(), 1950);
-  };
+    function enterGarden() {
+      mode = "garden";
+      introOverlay.classList.add("is-hidden");
+      hudTop.classList.remove("is-hidden");
+      hudBottom.classList.remove("is-hidden");
+      garden.resetBloom();
+      cats.layout(width, height);
+      cats.show();
+      cardsUI.layout(garden.getHotspotPositions(width, height));
+      cardsUI.showHotspots();
+      sound.playChime(2);
+    }
 
-  const markActive = () => {
-    lastInputTs = performance.now();
-  };
-  window.addEventListener("pointerdown", markActive, { passive: true });
-  window.addEventListener("pointermove", markActive, { passive: true });
-  window.addEventListener("keydown", markActive, { passive: true });
+    function enterIntro() {
+      mode = "intro";
+      cardsUI.close();
+      cardsUI.hideHotspots();
+      cats.hide();
+      hudTop.classList.add("is-hidden");
+      hudBottom.classList.add("is-hidden");
+      introOverlay.classList.remove("is-hidden");
+      boxIntro.reset();
+      introHint.textContent = content.introHints[0] || "Постучи по коробке (0 / 3)";
+    }
 
-  document.addEventListener("visibilitychange", () => {
-    paused = document.hidden;
-    sound.setSuspended(paused || manualPause);
-    lastRenderTs = performance.now();
-  });
+    let lastRenderTs = performance.now();
+    let lastInputTs = performance.now();
+    let paused = false;
+    let manualPause = false;
 
-  window.addEventListener("keydown", (e) => {
-    if (e.code === "KeyP") {
-      manualPause = !manualPause;
+    const markActive = () => { lastInputTs = performance.now(); };
+    window.addEventListener("pointerdown", markActive, { passive: true });
+    window.addEventListener("pointermove", markActive, { passive: true });
+    window.addEventListener("keydown", markActive, { passive: true });
+    document.addEventListener("pointerleave", () => { garden.pointer.active = false; });
+
+    canvas.addEventListener("pointerdown", (e) => {
+      sound.unlock();
+      if (mode === "intro") {
+        const res = boxIntro.tap(width, height);
+        sound.playBoxTap(res.taps);
+        if (res.taps < 3) {
+          introHint.textContent = content.introHints[res.taps] || `Ещё раз (${res.taps} / 3)`;
+          if (res.taps === 2) sound.playMeow(1.18);
+        } else {
+          introHint.textContent = "Ликскскс! \u2727";
+          sound.playMeow(1.05);
+        }
+        return;
+      }
+      const waterY = height * 0.70;
+      if (e.clientY >= waterY - 12) {
+        garden.onWaterTap(e.clientX, e.clientY, width, height);
+        sound.playSplash();
+      } else {
+        garden.addRipple(e.clientX, Math.max(waterY + 12, height * 0.76), 0.7);
+        garden.setPointer(e.clientX, e.clientY, width, height, true);
+      }
+    });
+
+    window.addEventListener("pointermove", (e) => {
+      if (mode === "garden") {
+        garden.setPointer(e.clientX, e.clientY, width, height, true);
+        cats.lookAt(e.clientX, e.clientY);
+      }
+    });
+
+    btnCall.addEventListener("click", () => {
+      sound.unlock(); sound.playCall(); garden.triggerCall(width, height); cats.callAll();
+    });
+    btnBloom.addEventListener("click", () => {
+      sound.unlock(); sound.playChime(4); garden.triggerRebloom(width, height);
+    });
+    btnAudio.addEventListener("click", () => {
+      sound.toggleMute(); updateAudioUI();
+    });
+    btnReset.addEventListener("click", () => {
+      sound.unlock(); enterIntro();
+    });
+    btnProgress.addEventListener("click", () => {
+      sound.unlock(); cardsUI.open(0);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      paused = document.hidden;
       sound.setSuspended(paused || manualPause);
       lastRenderTs = performance.now();
-      showToast(manualPause ? "Пауза (нажми P)" : "Анимация включена");
-    } else if (e.code === "KeyL" && mode === "garden") {
-      const eco = garden.toggleEco();
-      showToast(eco ? "Лёгкий режим: вкл (L)" : "Лёгкий режим: выкл");
-    }
-  });
+    });
 
-  function frame(ts) {
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "KeyP") {
+        manualPause = !manualPause;
+        sound.setSuspended(paused || manualPause);
+        lastRenderTs = performance.now();
+        showToast(manualPause ? "Пауза (нажми P)" : "Анимация включена");
+      } else if (e.code === "KeyL" && mode === "garden") {
+        const eco = garden.toggleEco();
+        showToast(eco ? "Лёгкий режим: вкл (L)" : "Лёгкий режим: выкл");
+      } else if (e.code === "Space" && mode === "garden") {
+        e.preventDefault();
+        sound.unlock(); sound.playCall(); garden.triggerCall(width, height); cats.callAll();
+      }
+    });
+
+    function frame(ts) {
+      requestAnimationFrame(frame);
+      if (paused || manualPause) return;
+
+      const idleSec = (ts - lastInputTs) / 1000;
+      const isBurst = (mode === "intro" && boxIntro.opening) || (mode === "garden" && (garden.bloomClock < 3.6 || garden.mode === "melt"));
+      if (!isBurst && idleSec > 45) return;
+
+      const modalOpen = !modalBackdrop.classList.contains("is-hidden");
+      if (modalOpen || (!isBurst && idleSec > 12) || garden.ecoMode) {
+        const targetFps = (modalOpen || idleSec > 12) ? 15 : 28;
+        if (ts - lastRenderTs < 1000 / targetFps - 3) return;
+      }
+
+      const dt = Math.min(0.08, Math.max(0.001, (ts - lastRenderTs) / 1000));
+      lastRenderTs = ts;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (mode === "intro") {
+        boxIntro.update(dt);
+        boxIntro.render(ctx, width, height);
+        if (boxIntro.done) enterGarden();
+      } else {
+        if (purrLevel > 0) {
+          purrLevel = Math.max(0, purrLevel - dt * 0.045);
+          updatePurrUI();
+        }
+        garden.update(dt, width, height);
+        cardsUI.layout(garden.getHotspotPositions(width, height));
+        garden.render(ctx, width, height);
+      }
+    }
+
     requestAnimationFrame(frame);
-    if (paused || manualPause) return;
-
-    const idleSec = (ts - lastInputTs) / 1000;
-    const isBurst = (mode === "intro" && boxIntro.opening) || (mode === "garden" && (garden.bloomClock < 3.6 || garden.mode === "melt"));
-    if (!isBurst && idleSec > 45) return;
-
-    const modalOpen = !modalBackdrop.classList.contains("is-hidden");
-    if (modalOpen || (!isBurst && idleSec > 12) || garden.ecoMode) {
-      const targetFps = (modalOpen || idleSec > 12) ? 15 : 28;
-      if (ts - lastRenderTs < 1000 / targetFps - 3) return;
-    }
-
-    const dt = Math.min(0.08, Math.max(0.001, (ts - lastRenderTs) / 1000));
-    lastRenderTs = ts;
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-    if (mode === "intro") {
-      boxIntro.update(dt);
-      boxIntro.render(ctx, width, height);
-      if (boxIntro.done) {
-        enterGarden();
-      }
-    } else {
-      if (purrLevel > 0) {
-        purrLevel = Math.max(0, purrLevel - dt * 0.045);
-        updatePurrUI();
-      }
-      garden.update(dt, width, height);
-      cardsUI.layout(garden.getHotspotPositions(width, height));
-      garden.render(ctx, width, height);
-    }
+  } catch (err) {
+    console.error("Init error:", err);
+    const t = document.querySelector(".preloader-text");
+    if (t) t.textContent = "Ошибка: " + err.message;
+    return;
   }
-
-  requestAnimationFrame(frame);
   preloader.classList.add("is-done");
 }
 
