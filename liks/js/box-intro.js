@@ -10,6 +10,7 @@ export class BoxIntro {
     this.sparks = [];
     this.reset();
     this.buildStars();
+    this.loadSticker();
   }
 
   buildStars() {
@@ -26,6 +27,87 @@ export class BoxIntro {
     }
   }
 
+  loadSticker() {
+    this.stickerCanvas = null;
+    this.stickerReady = false;
+    const img = new Image();
+    img.onload = () => {
+      const sz = 256;
+      const c = document.createElement("canvas");
+      c.width = sz;
+      c.height = sz;
+      const sctx = c.getContext("2d");
+      sctx.drawImage(img, 0, 0, sz, sz);
+      this.stickerCanvas = c;
+      this.stickerReady = true;
+    };
+    img.src = "./assets/favicon.svg?v=3";
+  }
+
+  // Перспективная отрисовка стикера на передней грани (z = -S) с поворотом и 3D-полосами
+  drawSticker3D(ctx, xform, xformN, cx, cy, fov, camDist, S, stCX, stCY, stHalf, stCos, stSin, fade) {
+    if (!this.stickerReady || !this.stickerCanvas || fade <= 0.01) return;
+    if (xformN([0, 0, -1])[2] > 0) return;
+
+    const src = this.stickerCanvas;
+    const imgW = src.width;
+    const imgH = src.height;
+    const strips = 22;
+    const zPos = -S - 0.008;
+
+    const toPt = (lx, ly) => [
+      stCX + lx * stCos + ly * stSin,
+      stCY - lx * stSin + ly * stCos,
+      zPos
+    ];
+
+    ctx.save();
+    ctx.globalAlpha = fade;
+
+    for (let i = 0; i < strips; i++) {
+      const t0 = i / strips;
+      const t1 = (i + 1) / strips;
+      const lxL = -stHalf + 2 * stHalf * t0;
+      const lxR = -stHalf + 2 * stHalf * t1;
+
+      const pTL = project3D(xform(toPt(lxL, stHalf)), cx, cy, fov, camDist, 0);
+      const pTR = project3D(xform(toPt(lxR, stHalf)), cx, cy, fov, camDist, 0);
+      const pBL = project3D(xform(toPt(lxL, -stHalf)), cx, cy, fov, camDist, 0);
+      const pBR = project3D(xform(toPt(lxR, -stHalf)), cx, cy, fov, camDist, 0);
+      if (!pTL || !pTR || !pBL || !pBR) continue;
+
+      const sx0 = t0 * imgW;
+      const dsx = (t1 - t0) * imgW;
+      const dsy = imgH;
+
+      const pad = (fade >= 0.99 && i < strips - 1) ? 0.65 : 0;
+      const edgeLen = Math.hypot(pTR.x - pTL.x, pTR.y - pTL.y) || 1;
+      const px = ((pTR.x - pTL.x) / edgeLen) * pad;
+      const py = ((pTR.y - pTL.y) / edgeLen) * pad;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pTL.x, pTL.y);
+      ctx.lineTo(pTR.x + px, pTR.y + py);
+      ctx.lineTo(pBR.x + px, pBR.y + py);
+      ctx.lineTo(pBL.x, pBL.y);
+      ctx.closePath();
+      ctx.clip();
+
+      const a = (pTR.x - pTL.x) / dsx;
+      const b = (pTR.y - pTL.y) / dsx;
+      const c = (pBL.x - pTL.x) / dsy;
+      const d = (pBL.y - pTL.y) / dsy;
+      const e = pTL.x - a * sx0;
+      const f = pTL.y - b * sx0;
+
+      ctx.transform(a, b, c, d, e, f);
+      ctx.drawImage(src, sx0, 0, dsx, dsy, sx0, 0, dsx, dsy);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
   reset() {
     this.taps = 0;
     this.time = 0;
@@ -393,6 +475,28 @@ export class BoxIntro {
     drawQuad([[-S, baseB, S], [S, baseB, S], [S, baseB, -S], [-S, baseB, -S]], [0, -1, 0], [24, 4, 12], 0.35);
 
     const frontPts = [];
+    // Стикер: сдвиг вправо на полширины (0.28), -30% размер (0.196), поворот -30° (против часовой)
+    const stCX = 0.48;
+    const stCY = -0.1;
+    const stHalf = 0.196;
+    const stRot = (30 * Math.PI) / 180;
+    const stCos = Math.cos(stRot);
+    const stSin = Math.sin(stRot);
+    const inSticker = (ux, vy) => {
+      const du = ux - stCX;
+      const dv = vy - stCY;
+      const lx = du * stCos - dv * stSin;
+      const ly = du * stSin + dv * stCos;
+      const dx = Math.abs(lx);
+      const dy = Math.abs(ly);
+      const pad = 0.02;
+      if (dx > stHalf + pad || dy > stHalf + pad) return false;
+      const r = stHalf * 0.41;
+      const qx = dx - (stHalf - r);
+      const qy = dy - (stHalf - r);
+      if (qx > 0 && qy > 0) return Math.hypot(qx, qy) <= r + pad;
+      return true;
+    };
     const nx = 21;
     const ny = 12;
     for (let ix = 0; ix < nx; ix++) {
@@ -406,7 +510,7 @@ export class BoxIntro {
         const col = isRib ? goldRib : edge ? redEdge : redFront;
         const ch = isRib ? "#" : (edge ? (isBorder && isRowEdge ? "+" : isRowEdge ? "=" : "|") : null);
         const sz = isRib ? 12 : edge ? 11 : 10;
-        emitPoint(frontPts, [u, v, -S], [0, 0, -1], col, sz, isRib ? 0.22 : 0.10, ch);
+        if (!inSticker(u, v)) emitPoint(frontPts, [u, v, -S], [0, 0, -1], col, sz, isRib ? 0.22 : 0.10, ch);
         emitPoint(frontPts, [u, v, S], [0, 0, 1], col, sz, isRib ? 0.22 : 0.10, ch);
       }
     }
@@ -496,6 +600,7 @@ export class BoxIntro {
     }
 
     drawList(frontPts);
+    this.drawSticker3D(ctx, xform, xformN, cx, cy, fov, camDist, S, stCX, stCY, stHalf, stCos, stSin, fade);
 
     if (drawPaws && !this.opening) {
       const pawL = project3D(xform([-0.26, rimT, -S - 0.02]), cx, cy, fov, camDist, 0);

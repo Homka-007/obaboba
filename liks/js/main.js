@@ -1,9 +1,9 @@
-import { GlyphAtlas } from "./glyph-atlas.js?v=15";
-import { BoxIntro } from "./box-intro.js?v=15";
-import { GardenRenderer } from "./garden-renderer.js?v=15";
-import { CatsController } from "./cats-controller.js?v=15";
-import { CardsUI } from "./ui-modal.js?v=15";
-import { SoundEngine } from "./audio.js?v=15";
+import { GlyphAtlas } from "./glyph-atlas.js?v=17";
+import { BoxIntro } from "./box-intro.js?v=17";
+import { GardenRenderer } from "./garden-renderer.js?v=17";
+import { CatsController } from "./cats-controller.js?v=17";
+import { CardsUI } from "./ui-modal.js?v=17";
+import { SoundEngine } from "./audio.js?v=17";
 
 const FALLBACK_CONTENT = {
   title: "Ликскскс",
