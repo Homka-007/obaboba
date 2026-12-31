@@ -22,6 +22,9 @@ export class CardsUI {
     this.found = this.loadFound();
     this.celebrated = this.found.size >= this.cards.length;
     this.buttons = [];
+    this.hotspotsActive = false;
+    this._showTimers = [];
+    this.hotspotsEl.classList.add("is-gone");
 
     this.buildHotspots();
     this.bindEvents();
@@ -56,6 +59,7 @@ export class CardsUI {
       btn.title = card.title;
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
+        if (!this.hotspotsActive || btn.classList.contains("is-hidden")) return;
         this.sound.unlock();
         this.open(i);
       });
@@ -91,12 +95,23 @@ export class CardsUI {
   }
 
   showHotspots() {
+    this._showTimers.forEach(clearTimeout);
+    this._showTimers = [];
+    this.hotspotsActive = true;
+    this.hotspotsEl.classList.remove("is-gone");
     this.buttons.forEach((btn, i) => {
-      setTimeout(() => btn.classList.remove("is-hidden"), 450 + i * 140);
+      const t = setTimeout(() => {
+        if (this.hotspotsActive) btn.classList.remove("is-hidden");
+      }, 450 + i * 140);
+      this._showTimers.push(t);
     });
   }
 
   hideHotspots() {
+    this.hotspotsActive = false;
+    this._showTimers.forEach(clearTimeout);
+    this._showTimers = [];
+    this.hotspotsEl.classList.add("is-gone");
     for (const btn of this.buttons) btn.classList.add("is-hidden");
   }
 

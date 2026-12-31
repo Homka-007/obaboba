@@ -107,6 +107,8 @@ export class CatsController {
     this.cats = [];
     this.visible = false;
     this.lastPetFx = 0;
+    this._showTimers = [];
+    this.layerEl.classList.add("is-gone");
 
     this.build();
     this.startBlinking();
@@ -174,17 +176,25 @@ export class CatsController {
   }
 
   show() {
+    this._showTimers.forEach(clearTimeout);
+    this._showTimers = [];
     this.visible = true;
+    this.layerEl.classList.remove("is-gone");
     this.cats.forEach((c, i) => {
-      setTimeout(() => {
+      const t = setTimeout(() => {
+        if (!this.visible) return;
         c.el.classList.remove("is-hidden");
         this.jump(c);
       }, i * 180);
+      this._showTimers.push(t);
     });
   }
 
   hide() {
     this.visible = false;
+    this._showTimers.forEach(clearTimeout);
+    this._showTimers = [];
+    this.layerEl.classList.add("is-gone");
     for (const c of this.cats) {
       c.el.classList.add("is-hidden");
     }

@@ -552,3 +552,14 @@ html, body {
   .dock-btn { padding: 8px 12px; font-size: 0.78rem; }
   .modal-visual { height: 155px; }
 }
+.is-gone {
+  display: none !important;
+}
+
+.hotspot.is-hidden,
+.cat-wrap.is-hidden {
+  animation: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
