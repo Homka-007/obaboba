@@ -188,14 +188,18 @@ export class BoxIntro {
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
+    const fov = Math.min(w * 1.12, h * 0.68, 940);
+    const gs = fov / 540;
+    const glyphScale = Math.max(0.55, gs * 1.08);
+
     for (const st of this.stars) {
       const tw = 0.35 + 0.65 * Math.sin(this.time * st.speed + st.phase);
-      this.atlas.draw(ctx, st.char, st.x * w, st.y * h, st.size, [255, 215, 232], tw * 0.55, false);
+      this.atlas.draw(ctx, st.char, st.x * w, st.y * h, st.size * Math.max(0.75, gs), [255, 215, 232], tw * 0.55, false);
     }
 
     const fade = this.opening ? 1 - smooth(0.45, 0.98, this.openProgress) : 1;
     if (fade <= 0.01) {
-      this.renderSparks(ctx);
+      this.renderSparks(ctx, gs);
       ctx.globalAlpha = 1;
       return;
     }
@@ -213,7 +217,6 @@ export class BoxIntro {
 
     const cx = w * 0.5;
     const cy = h * 0.53;
-    const fov = Math.min(w * 1.12, h * 0.74);
     const camDist = 3.95;
     const S = 0.86;
     const baseB = -0.56;
@@ -241,7 +244,7 @@ export class BoxIntro {
       ctx.globalAlpha = fade;
       ctx.fillStyle = `rgb(${fillRgb[0]},${fillRgb[1]},${fillRgb[2]})`;
       ctx.strokeStyle = `rgba(255, 118, 152, ${edgeAlpha})`;
-      ctx.lineWidth = 1.2;
+      ctx.lineWidth = Math.max(1, 1.3 * gs);
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       ctx.lineTo(pts[1].x, pts[1].y);
@@ -265,7 +268,7 @@ export class BoxIntro {
       target.push({
         x: pr.x, y: pr.y, z: pr.z,
         char: forcedChar || TONE[cIdx],
-        size,
+        size: size * glyphScale,
         rgb: [Math.min(255, rgb[0] * shade), Math.min(255, rgb[1] * shade), Math.min(255, rgb[2] * shade)],
         alpha: fade * forceAlpha
       });
@@ -388,7 +391,7 @@ export class BoxIntro {
         ctx.fill();
 
         ctx.strokeStyle = "#ffa8c2";
-        ctx.lineWidth = 2.0;
+        ctx.lineWidth = 2.0 * gs;
         ctx.beginPath();
         ctx.moveTo(cheekL.x, cheekL.y);
         ctx.lineTo(earL0.x, earL0.y);
@@ -404,7 +407,7 @@ export class BoxIntro {
           ctx.fillStyle = "rgba(255, 118, 155, 0.42)";
           for (const b of [blushL, blushR]) {
             ctx.beginPath();
-            ctx.ellipse(b.x, b.y, 7, 3.8, 0, 0, TAU);
+            ctx.ellipse(b.x, b.y, 7 * gs, 3.8 * gs, 0, 0, TAU);
             ctx.fill();
           }
         }
@@ -412,40 +415,40 @@ export class BoxIntro {
         for (const p of [eyeL, eyeR]) {
           if (blink) {
             ctx.strokeStyle = "#ffd88a";
-            ctx.lineWidth = 2.2;
+            ctx.lineWidth = 2.2 * gs;
             ctx.beginPath();
-            ctx.arc(p.x, p.y + 1, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+            ctx.arc(p.x, p.y + gs, 7 * gs, 0.15 * Math.PI, 0.85 * Math.PI);
             ctx.stroke();
           } else {
             ctx.fillStyle = "#ffd97d";
             ctx.beginPath();
-            ctx.arc(p.x, p.y, 9.2, 0, TAU);
+            ctx.arc(p.x, p.y, 9.2 * gs, 0, TAU);
             ctx.fill();
 
             ctx.fillStyle = "#1a0818";
             ctx.beginPath();
-            ctx.arc(p.x, p.y + 0.5, 5.4, 0, TAU);
+            ctx.arc(p.x, p.y + 0.5 * gs, 5.4 * gs, 0, TAU);
             ctx.fill();
 
             ctx.fillStyle = "#ffffff";
             ctx.beginPath();
-            ctx.arc(p.x + 2.4, p.y - 2.3, 2.3, 0, TAU);
-            ctx.arc(p.x - 1.8, p.y + 2.1, 1.1, 0, TAU);
+            ctx.arc(p.x + 2.4 * gs, p.y - 2.3 * gs, 2.3 * gs, 0, TAU);
+            ctx.arc(p.x - 1.8 * gs, p.y + 2.1 * gs, 1.1 * gs, 0, TAU);
             ctx.fill();
           }
         }
 
         ctx.fillStyle = "#ff789e";
         ctx.beginPath();
-        ctx.moveTo(nose.x - 4, nose.y - 2);
-        ctx.lineTo(nose.x + 4, nose.y - 2);
-        ctx.lineTo(nose.x, nose.y + 3);
+        ctx.moveTo(nose.x - 4 * gs, nose.y - 2 * gs);
+        ctx.lineTo(nose.x + 4 * gs, nose.y - 2 * gs);
+        ctx.lineTo(nose.x, nose.y + 3 * gs);
         ctx.closePath();
         ctx.fill();
 
         if (smileL && smileM && smileR && smileBL && smileBR) {
           ctx.strokeStyle = "#ffc4d6";
-          ctx.lineWidth = 1.7;
+          ctx.lineWidth = 1.7 * gs;
           ctx.beginPath();
           ctx.moveTo(smileL.x, smileL.y);
           ctx.quadraticCurveTo(smileBL.x, smileBL.y, smileM.x, smileM.y);
@@ -454,7 +457,7 @@ export class BoxIntro {
         }
 
         ctx.strokeStyle = "rgba(255, 195, 215, 0.72)";
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.4 * gs;
         for (const [a, b] of [[wL1a, wL1b], [wL2a, wL2b], [wR1a, wR1b], [wR2a, wR2b]]) {
           if (a && b) {
             ctx.beginPath();
@@ -610,39 +613,39 @@ export class BoxIntro {
         ctx.globalAlpha = fade;
         ctx.fillStyle = "#3a1b37";
         ctx.strokeStyle = "#ffa8c2";
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.6 * gs;
         for (const pw of [pawL, pawR]) {
           ctx.beginPath();
-          ctx.ellipse(pw.x, pw.y + 1, 11, 7.5, 0, 0, TAU);
+          ctx.ellipse(pw.x, pw.y + gs, 11 * gs, 7.5 * gs, 0, 0, TAU);
           ctx.fill();
           ctx.stroke();
           ctx.beginPath();
-          ctx.moveTo(pw.x - 4, pw.y + 3); ctx.lineTo(pw.x - 4, pw.y + 8);
-          ctx.moveTo(pw.x + 4, pw.y + 3); ctx.lineTo(pw.x + 4, pw.y + 8);
+          ctx.moveTo(pw.x - 4 * gs, pw.y + 3 * gs); ctx.lineTo(pw.x - 4 * gs, pw.y + 8 * gs);
+          ctx.moveTo(pw.x + 4 * gs, pw.y + 3 * gs); ctx.lineTo(pw.x + 4 * gs, pw.y + 8 * gs);
           ctx.stroke();
         }
         ctx.restore();
       }
     }
 
-    this.renderSparks(ctx);
+    this.renderSparks(ctx, gs);
     ctx.globalAlpha = 1;
   }
 
-  renderSparks(ctx) {
+  renderSparks(ctx, gs = 1) {
     for (const s of this.sparks) {
       const a = 1 - s.life / s.maxLife;
       const rgb = s.gold ? [255, 224, 130] : [255, 115, 155];
       if (s.char.length > 1) {
         ctx.save();
         ctx.globalAlpha = a;
-        ctx.font = '700 13px "JetBrains Mono", "Yu Gothic", "Microsoft YaHei", sans-serif';
+        ctx.font = `700 ${Math.round(13 * Math.max(0.7, gs))}px "JetBrains Mono", "Yu Gothic", "Microsoft YaHei", sans-serif`;
         ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
         ctx.textAlign = "center";
         ctx.fillText(s.char, s.x, s.y);
         ctx.restore();
       } else {
-        this.atlas.draw(ctx, s.char, s.x, s.y, s.size, rgb, a, true);
+        this.atlas.draw(ctx, s.char, s.x, s.y, s.size * Math.max(0.65, gs), rgb, a, true);
       }
     }
   }

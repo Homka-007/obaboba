@@ -276,7 +276,8 @@ export class GardenRenderer {
     this.callPulse = 1.0;
     const cx = w * 0.5;
     const waterY = h * 0.70;
-    const fov = Math.min(w * 1.45, h * 0.92);
+    const fov = Math.min(w * 1.38, h * 0.88, 1060);
+    const gs = clamp(fov / 680, 0.58, 1.55);
     const bloomY = waterY - (1.92 * fov) / 5.4;
     const heartY = Math.max(115, bloomY - 40);
     const R = Math.min(w * 0.22, h * 0.16, 130);
@@ -366,7 +367,8 @@ export class GardenRenderer {
     const spawnProb = (this.ecoMode ? 0.14 : 0.24) + this.purrBoost * 0.20 + this.superPurr * 0.30;
     if (this.mode === "bloom" && this.bloomClock > 2.4 && Math.random() < spawnProb) {
       const waterY = h * 0.70;
-      const fov = Math.min(w * 1.45, h * 0.92);
+      const fov = Math.min(w * 1.38, h * 0.88, 1060);
+    const gs = clamp(fov / 680, 0.58, 1.55);
       const bloomY = waterY - (1.92 * fov) / 5.4;
       const isWord = Math.random() < 0.42;
       this.embers.push({
@@ -528,6 +530,7 @@ export class GardenRenderer {
   // Скалярная оптимизированная drawLily с переиспользуемым пулом (0 аллокаций на точку)
   drawLily(ctx, cx, waterY, fov, camDist, offsetX, offsetZ, scale, yawOffset, delay, alphaMul) {
     const isMain = scale > 0.85;
+    const gs = clamp(fov / 680, 0.58, 1.55);
     const meltFade = this.mode === "melt" ? 1 - smooth(0.0, 1.3, this.meltClock) : 1;
     const finalAlpha = alphaMul * meltFade;
     if (finalAlpha <= 0.02) return;
@@ -559,11 +562,11 @@ export class GardenRenderer {
       const sy = waterY - ly * sc;
       if (hasPrev) {
         const ch = strokeChar(sx - prevX, sy - prevY);
-        const sz = (isMain ? 15 : 11) * (1 - s * 0.15);
+        const sz = (isMain ? 15 : 11) * (1 - s * 0.15) * gs;
         if (!this.ecoMode) {
           fillRamp(STEM_PALETTE, s * 0.45, col);
-          this.atlas.draw(ctx, ch, sx - (isMain ? 3.4 : 1.9), sy, sz - 2, col, finalAlpha * 0.70, false);
-          this.atlas.draw(ctx, ch, sx + (isMain ? 3.4 : 1.9), sy, sz - 2, col, finalAlpha * 0.70, false);
+          this.atlas.draw(ctx, ch, sx - (isMain ? 3.4 : 1.9) * gs, sy, sz - 2 * gs, col, finalAlpha * 0.70, false);
+          this.atlas.draw(ctx, ch, sx + (isMain ? 3.4 : 1.9) * gs, sy, sz - 2 * gs, col, finalAlpha * 0.70, false);
         }
         fillRamp(STEM_PALETTE, s * 0.9 + 0.12, col);
         this.atlas.draw(ctx, ch, sx, sy, sz, col, finalAlpha * 0.96, true);
@@ -580,7 +583,7 @@ export class GardenRenderer {
         const sc = fov / pz;
         const centerX = cx + (offsetX + (headY / invStemH) * breeze) * sc;
         const centerY = waterY - (headY + 0.1) * sc;
-        const rad = (isMain ? 165 + this.purrBoost * 50 : 95) * (0.45 + 0.55 * open);
+        const rad = (isMain ? 165 + this.purrBoost * 50 : 95) * (0.45 + 0.55 * open) * gs;
         const gr = ctx.createRadialGradient(centerX, centerY, 4, centerX, centerY, rad);
         gr.addColorStop(0, `rgba(255, 38, 86, ${(isMain ? 0.34 : 0.22) * finalAlpha * open})`);
         gr.addColorStop(0.5, `rgba(255, 92, 130, ${(isMain ? 0.13 : 0.08) * finalAlpha * open})`);
@@ -617,7 +620,7 @@ export class GardenRenderer {
         const sc = fov / pz;
         const isG = i % 4 === 0;
         fillRamp(isG ? GOLD_PALETTE : RED_PALETTE, isG ? 0.78 : 0.65, col);
-        pushItem(pz, cx + wx * sc, waterY - ly * sc, isG ? "*" : "@", isMain ? 12 : 9, col[0], col[1], col[2], finalAlpha * 0.85 * open);
+        pushItem(pz, cx + wx * sc, waterY - ly * sc, isG ? "*" : "@", (isMain ? 12 : 9) * gs, col[0], col[1], col[2], finalAlpha * 0.85 * open);
       }
     }
 
@@ -685,7 +688,7 @@ export class GardenRenderer {
           else ch = u > 0.62 ? "#" : (u > 0.28 ? "%" : "+");
 
           fillRamp(RED_PALETTE, clamp(glowBase + distEdge * 0.22 - 0.1, 0, 1), col);
-          const sz = isMain ? (10 + u * 6.5 - distEdge * 1.6) : (8.5 + u * 3.5 - distEdge * 1.0);
+          const sz = (isMain ? (10 + u * 6.5 - distEdge * 1.6) : (8.5 + u * 3.5 - distEdge * 1.0)) * gs;
           const alpha = finalAlpha * (lane === 0 ? 0.96 : (distEdge > 0.7 ? 0.68 : 0.84));
           pushItem(pz, sx, sy, ch, sz, col[0], col[1], col[2], alpha);
         }
@@ -729,7 +732,7 @@ export class GardenRenderer {
         if (isTip) fillRamp(GOLD_PALETTE, 0.94, col);
         else fillRamp(RED_PALETTE, 0.45 + u * 0.46, col);
 
-        pushItem(pz, sx, sy, ch, isTip ? (isMain ? 14 : 10) : (isMain ? 10 : 8), col[0], col[1], col[2], finalAlpha * (isTip ? 0.98 : 0.46 + u * 0.42));
+        pushItem(pz, sx, sy, ch, (isTip ? (isMain ? 14 : 10) : (isMain ? 10 : 8)) * gs, col[0], col[1], col[2], finalAlpha * (isTip ? 0.98 : 0.46 + u * 0.42));
         sPrevX = sx; sPrevY = sy; hasSPrev = true;
       }
     }
@@ -744,7 +747,8 @@ export class GardenRenderer {
 
   render(ctx, w, h) {
     const waterY = Math.round(h * 0.70);
-    const fov = Math.min(w * 1.45, h * 0.92);
+    const fov = Math.min(w * 1.38, h * 0.88, 1060);
+    const gs = clamp(fov / 680, 0.58, 1.55);
     const camDist = 5.4;
 
     if (this.cachedW !== w || this.cachedH !== h) {
@@ -772,7 +776,7 @@ export class GardenRenderer {
 
     for (const st of this.stars) {
       const tw = 0.35 + 0.65 * Math.sin(this.time * st.speed + st.phase);
-      this.atlas.draw(ctx, st.char, st.x * w, st.y * waterY, st.size, [255, 228, 240], tw * 0.6, false);
+      this.atlas.draw(ctx, st.char, st.x * w, st.y * waterY, st.size * gs, [255, 228, 240], tw * 0.6, false);
     }
 
     const actx = this.aboveCtx;
@@ -797,10 +801,10 @@ export class GardenRenderer {
       if (g <= 0.02) continue;
       const bx = bg.x * w;
       const topY = waterY - bg.height * h * g;
-      this.atlas.draw(actx, "|", bx, (waterY + topY) * 0.5, 9, [78, 24, 44], 0.34 * g, false);
+      this.atlas.draw(actx, "|", bx, (waterY + topY) * 0.5, 9 * gs, [78, 24, 44], 0.34 * g, false);
       for (let k = 0; k < bg.petals; k++) {
         const a = (k / bg.petals) * TAU + bg.phase;
-        this.atlas.draw(actx, k % 2 === 0 ? "#" : "*", bx + Math.cos(a) * 18 * g, topY + Math.sin(a) * 9 * g, 9, [195, 38, 76], 0.32 * g, false);
+        this.atlas.draw(actx, k % 2 === 0 ? "#" : "*", bx + Math.cos(a) * 18 * g * gs, topY + Math.sin(a) * 9 * g * gs, 9 * gs, [195, 38, 76], 0.32 * g, false);
       }
     }
 
@@ -815,7 +819,7 @@ export class GardenRenderer {
     ctx.drawImage(this.aboveCanvas, 0, 0);
 
     const reflH = h - waterY;
-    const strip = this.ecoMode ? 10 : 6;
+    const strip = this.ecoMode ? Math.max(10, Math.round(reflH / 28)) : Math.max(6, Math.round(reflH / 48));
     for (let dy = 0; dy < reflH; dy += strip) {
       const t = dy / reflH;
       const srcY = waterY - dy - strip;
@@ -838,13 +842,13 @@ export class GardenRenderer {
       const ry = blink ? 0.8 : 2.8 + eye.glow * 2.2;
       ctx.fillStyle = `rgba(${eye.color[0]},${eye.color[1]},${eye.color[2]},${g * 0.22})`;
       ctx.beginPath();
-      ctx.arc(ex - 6, ey, 7, 0, TAU);
-      ctx.arc(ex + 6, ey, 7, 0, TAU);
+      ctx.arc(ex - 6 * gs, ey, 7 * gs, 0, TAU);
+      ctx.arc(ex + 6 * gs, ey, 7 * gs, 0, TAU);
       ctx.fill();
       ctx.fillStyle = `rgba(${eye.color[0]},${eye.color[1]},${eye.color[2]},${g * 0.88})`;
       ctx.beginPath();
-      ctx.ellipse(ex - 6, ey, 3.2, ry, 0, 0, TAU);
-      ctx.ellipse(ex + 6, ey, 3.2, ry, 0, 0, TAU);
+      ctx.ellipse(ex - 6 * gs, ey, 3.2 * gs, ry * gs, 0, 0, TAU);
+      ctx.ellipse(ex + 6 * gs, ey, 3.2 * gs, ry * gs, 0, 0, TAU);
       ctx.fill();
     }
 
@@ -854,10 +858,10 @@ export class GardenRenderer {
     for (let i = 0; i < 6; i++) {
       const ch = i === 0 ? (dir > 0 ? ">" : "<") : i === 5 ? "~" : i === 1 ? "o" : "=";
       fillRamp(GOLD_PALETTE, 1 - i * 0.16, col);
-      this.atlas.draw(ctx, ch, kx - dir * i * 9, ky + Math.sin(this.koi.phase - i * 0.75) * (3 + i * 0.8), 13 - i * 0.8, col, 0.84 - i * 0.08, true);
+      this.atlas.draw(ctx, ch, kx - dir * i * 9 * gs, ky + Math.sin(this.koi.phase - i * 0.75) * (3 + i * 0.8) * gs, (13 - i * 0.8) * gs, col, 0.84 - i * 0.08, true);
     }
 
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = Math.max(1.2, 1.4 * gs);
     for (const rp of this.ripples) {
       const a = (1 - rp.life / rp.maxLife) * 0.75;
       ctx.strokeStyle = `rgba(255, 165, 195, ${a})`;
@@ -876,14 +880,14 @@ export class GardenRenderer {
       ctx.arc(wv.x, wv.y, wv.r, Math.PI, TAU);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '700 13px "JetBrains Mono", monospace';
+      ctx.font = `700 ${Math.round(13 * gs)}px "JetBrains Mono", monospace`;
       ctx.fillStyle = `rgba(255, 226, 155, ${a * 0.85})`;
       ctx.textAlign = "center";
       ctx.fillText(wv.label || "\u043a\u0441-\u043a\u0441-\u043a\u0441", wv.x, wv.y - wv.r * 0.82);
       ctx.restore();
     }
 
-    ctx.font = PHRASE_FONT;
+    ctx.font = `600 ${Math.round(13 * gs)}px "JetBrains Mono", "Yu Gothic", "Hiragino Sans", "Microsoft YaHei", "Malgun Gothic", sans-serif`;
     ctx.textAlign = "center";
     for (const e of this.embers) {
       const t = e.life / e.maxLife;
@@ -894,12 +898,12 @@ export class GardenRenderer {
         ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
         ctx.fillText(e.char, e.x, e.y);
       } else {
-        this.atlas.draw(ctx, e.char, e.x, e.y, e.size, rgb, a * 0.92, true);
+        this.atlas.draw(ctx, e.char, e.x, e.y, e.size * gs, rgb, a * 0.92, true);
       }
     }
 
     for (const tr of this.trail) {
-      this.atlas.draw(ctx, tr.char, tr.x, tr.y, 12, [255, 228, 155], (1 - tr.life / tr.maxLife) * 0.85, true);
+      this.atlas.draw(ctx, tr.char, tr.x, tr.y, 12 * gs, [255, 228, 155], (1 - tr.life / tr.maxLife) * 0.85, true);
     }
 
     ctx.globalAlpha = 1;

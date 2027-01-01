@@ -1,9 +1,9 @@
-import { GlyphAtlas } from "./glyph-atlas.js?v=22";
-import { BoxIntro } from "./box-intro.js?v=22";
-import { GardenRenderer } from "./garden-renderer.js?v=22";
-import { CatsController } from "./cats-controller.js?v=22";
-import { CardsUI } from "./ui-modal.js?v=22";
-import { SoundEngine } from "./audio.js?v=22";
+import { GlyphAtlas } from "./glyph-atlas.js?v=24";
+import { BoxIntro } from "./box-intro.js?v=24";
+import { GardenRenderer } from "./garden-renderer.js?v=24";
+import { CatsController } from "./cats-controller.js?v=24";
+import { CardsUI } from "./ui-modal.js?v=24";
+import { SoundEngine } from "./audio.js?v=24";
 
 const FALLBACK_CONTENT = {
   title: "Ликскскс",
@@ -144,7 +144,7 @@ async function init() {
     function resize() {
       width = window.innerWidth;
       height = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.max(0.5, Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(1600000 / Math.max(1, width * height))));
       canvas.width = Math.ceil(width * dpr);
       canvas.height = Math.ceil(height * dpr);
       canvas.style.width = `${width}px`;
@@ -155,6 +155,7 @@ async function init() {
     }
 
     window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", () => setTimeout(resize, 150));
     resize();
 
     function enterGarden() {
