@@ -158,6 +158,18 @@ export class SoundEngine {
     lfo.stop(now + 0.65);
   }
 
+  playPurrFinale() {
+    if (this.muted || !this.ensureContext()) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98];
+    notes.forEach((f, i) => {
+      this.playNote(f, now + i * 0.085, 1.45, 0.105);
+      this.playNote(f * 0.5, now + i * 0.085 + 0.04, 1.2, 0.045);
+    });
+    this.lastPurr = 0;
+    this.playPurr();
+  }
+
   playCall() {
     if (this.muted || !this.ensureContext()) return;
     const now = this.ctx.currentTime;

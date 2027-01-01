@@ -636,3 +636,30 @@ html, body {
   line-height: 1;
   cursor: pointer;
 }
+/* Cats poses & Super-Purr v22 */
+.cat-wrap[data-pose="loaf"] .cat-tail { transform-origin: 26% 82%; }
+.cat-wrap[data-pose="curl"] .cat-tail { transform-origin: 82% 88%; }
+.cat-wrap.is-super-purr svg { animation: superPurrSway 0.65s ease-in-out infinite; }
+.cat-wrap.is-super-purr .cat-tail { animation-duration: 0.55s; }
+.purr-pill.is-max {
+  border-color: rgba(255, 224, 130, 0.9);
+  box-shadow: 0 0 22px rgba(255, 212, 121, 0.55), 0 0 36px rgba(255, 78, 121, 0.32);
+  animation: superPurrPill 0.9s ease-in-out infinite;
+}
+.purr-pill.is-max .purr-fill {
+  background: linear-gradient(90deg, #ff4e79, #ffd479, #fff6cc, #ff7a9b);
+  background-size: 200% 100%;
+  animation: purrShimmer 1.1s linear infinite;
+}
+@keyframes superPurrSway {
+  0%, 100% { transform: rotate(-3deg) scale(1.03); }
+  50% { transform: rotate(3deg) scale(1.07); }
+}
+@keyframes superPurrPill {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+@keyframes purrShimmer {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}

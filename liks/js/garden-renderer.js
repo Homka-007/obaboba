@@ -58,6 +58,8 @@ export class GardenRenderer {
     this.purrBoost = 0;
     this.callPulse = 0;
     this.ecoMode = false;
+    this.superPurr = 0;
+    this.superPurrTimer = 0;
 
     this.pointer = { x: 0.5, y: 0.5, px: -999, py: -999, active: false };
     this.trail = [];
@@ -268,6 +270,40 @@ export class GardenRenderer {
     this.addRipple(w * 0.5, h * 0.79, 1.25);
   }
 
+  triggerSuperPurr(w, h) {
+    this.superPurrTimer = 6.0;
+    this.superPurr = 0.25;
+    this.callPulse = 1.0;
+    const cx = w * 0.5;
+    const waterY = h * 0.70;
+    const fov = Math.min(w * 1.45, h * 0.92);
+    const bloomY = waterY - (1.92 * fov) / 5.4;
+    const heartY = Math.max(115, bloomY - 40);
+    const R = Math.min(w * 0.22, h * 0.16, 130);
+    const count = this.ecoMode ? 28 : 44;
+    for (let i = 0; i < count; i++) {
+      const t = (i / count) * TAU;
+      const hx = Math.pow(Math.sin(t), 3);
+      const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16;
+      this.embers.push({
+        x: cx + hx * R * 0.25,
+        y: heartY + hy * R * 0.25,
+        vx: hx * R * 1.9,
+        vy: hy * R * 1.9,
+        drag: 2.5,
+        life: 0,
+        maxLife: 4.0 + Math.random() * 0.7,
+        char: i % 3 === 0 ? "\u2665" : (i % 3 === 1 ? "\u2727" : "*"),
+        gold: i % 2 === 0,
+        size: 13
+      });
+    }
+    this.waves.push({ x: cx, y: h * 0.76, r: 22, maxR: Math.max(w, h) * 0.72, life: 0, maxLife: 2.2, label: "\u043c\u0440\u0440\u0440 \u2665" });
+    for (const eye of this.horizonEyes) eye.glow = 1.0;
+    this.addRipple(cx, waterY + 26, 1.5);
+    this.addRipple(cx, h * 0.80, 1.3);
+  }
+
   setPurrBoost(level) {
     this.purrBoost = clamp(level, 0, 1);
   }
@@ -308,6 +344,13 @@ export class GardenRenderer {
   update(dt, w, h) {
     this.time += dt;
     this.callPulse = Math.max(0, this.callPulse - dt * 0.5);
+    if (this.superPurrTimer > 0) {
+      this.superPurrTimer = Math.max(0, this.superPurrTimer - dt);
+      const el = 6.0 - this.superPurrTimer;
+      this.superPurr = smooth(0, 0.55, el) * (1 - smooth(3.6, 6.0, el));
+    } else {
+      this.superPurr = 0;
+    }
 
     if (this.mode === "bloom") {
       this.bloomClock += dt;
@@ -320,7 +363,7 @@ export class GardenRenderer {
       }
     }
 
-    const spawnProb = (this.ecoMode ? 0.14 : 0.24) + this.purrBoost * 0.20;
+    const spawnProb = (this.ecoMode ? 0.14 : 0.24) + this.purrBoost * 0.20 + this.superPurr * 0.30;
     if (this.mode === "bloom" && this.bloomClock > 2.4 && Math.random() < spawnProb) {
       const waterY = h * 0.70;
       const fov = Math.min(w * 1.45, h * 0.92);
@@ -339,14 +382,15 @@ export class GardenRenderer {
         gold: Math.random() < 0.32,
         size: isWord ? 12 : 9 + Math.random() * 5
       });
-      if (this.embers.length > (this.ecoMode ? 55 : 95)) this.embers.shift();
+      if (this.embers.length > (this.ecoMode ? 80 : 135)) this.embers.shift();
     }
 
     for (let i = this.embers.length - 1; i >= 0; i--) {
       const e = this.embers[i];
       e.life += dt;
       e.x += e.vx * dt + Math.sin(this.time * 2.1 + i) * 10 * dt;
-      e.y += e.vy * dt;
+      e.y += e.vy * dt; 
+      if (e.drag) { const d = Math.exp(-e.drag * dt); e.vx *= d; e.vy *= d; }
       if (this.mode === "melt") e.vy += 42 * dt;
       if (e.life >= e.maxLife) this.embers.splice(i, 1);
     }
@@ -375,7 +419,7 @@ export class GardenRenderer {
     this.koi.phase += dt * 4.2;
     const dx = this.koi.targetX - this.koi.x;
     if (Math.abs(dx) < 0.04) this.koi.targetX = 0.14 + Math.random() * 0.72;
-    this.koi.vx = lerp(this.koi.vx, Math.sign(dx) * 0.095, dt * 1.4);
+    this.koi.vx = lerp(this.koi.vx, Math.sign(dx) * (0.095 + this.superPurr * 0.06), dt * 1.4);
     this.koi.x += this.koi.vx * dt;
     this.koi.y = 0.81 + Math.sin(this.time * 0.65) * 0.04;
     this.updateHotspots(dt, w, h);
@@ -423,7 +467,7 @@ export class GardenRenderer {
       const rayH = waterY * (0.20 + 0.07 * Math.sin(this.time * 0.9 + i));
       const rayW = Math.max(22, w / 22);
       const rg = actx.createLinearGradient(0, waveY - rayH, 0, waveY + rayH * 0.4);
-      const alpha = 0.08 + 0.05 * Math.sin(this.time * 1.2 + i * 2.1);
+      const alpha = (0.08 + 0.05 * Math.sin(this.time * 1.2 + i * 2.1)) * (1 + this.superPurr * 1.45);
       rg.addColorStop(0, "rgba(0,0,0,0)");
       rg.addColorStop(0.55, i % 3 === 0 ? `rgba(175, 105, 240, ${alpha})` : `rgba(70, 240, 190, ${alpha})`);
       rg.addColorStop(1, "rgba(0,0,0,0)");
@@ -736,6 +780,14 @@ export class GardenRenderer {
     actx.clearRect(0, 0, this.aboveCanvas.width, this.aboveCanvas.height);
 
     this.drawAurora(actx, w, waterY);
+    if (this.superPurr > 0.01) {
+      const sg = actx.createRadialGradient(w * 0.5, waterY * 0.44, 12, w * 0.5, waterY * 0.44, Math.max(w, waterY) * 0.62);
+      sg.addColorStop(0, `rgba(255, 212, 121, ${0.26 * this.superPurr})`);
+      sg.addColorStop(0.45, `rgba(255, 85, 145, ${0.18 * this.superPurr})`);
+      sg.addColorStop(1, "rgba(0,0,0,0)");
+      actx.fillStyle = sg;
+      actx.fillRect(0, 0, w, waterY);
+    }
     this.drawMoon(actx, w, h);
     this.drawHorizonTrees(actx, w, h, waterY);
 
@@ -827,7 +879,7 @@ export class GardenRenderer {
       ctx.font = '700 13px "JetBrains Mono", monospace';
       ctx.fillStyle = `rgba(255, 226, 155, ${a * 0.85})`;
       ctx.textAlign = "center";
-      ctx.fillText("\u043a\u0441-\u043a\u0441-\u043a\u0441", wv.x, wv.y - wv.r * 0.82);
+      ctx.fillText(wv.label || "\u043a\u0441-\u043a\u0441-\u043a\u0441", wv.x, wv.y - wv.r * 0.82);
       ctx.restore();
     }
 

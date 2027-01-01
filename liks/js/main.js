@@ -1,9 +1,9 @@
-import { GlyphAtlas } from "./glyph-atlas.js?v=21";
-import { BoxIntro } from "./box-intro.js?v=21";
-import { GardenRenderer } from "./garden-renderer.js?v=21";
-import { CatsController } from "./cats-controller.js?v=21";
-import { CardsUI } from "./ui-modal.js?v=21";
-import { SoundEngine } from "./audio.js?v=21";
+import { GlyphAtlas } from "./glyph-atlas.js?v=22";
+import { BoxIntro } from "./box-intro.js?v=22";
+import { GardenRenderer } from "./garden-renderer.js?v=22";
+import { CatsController } from "./cats-controller.js?v=22";
+import { CardsUI } from "./ui-modal.js?v=22";
+import { SoundEngine } from "./audio.js?v=22";
 
 const FALLBACK_CONTENT = {
   title: "Ликскскс",
@@ -59,6 +59,7 @@ async function init() {
     const hudTop = document.getElementById("hud-top");
     const hudBottom = document.getElementById("hud-bottom");
     const purrFill = document.getElementById("purr-fill");
+    const purrPill = purrFill ? purrFill.closest(".purr-pill") : null;
     const btnCall = document.getElementById("btn-call");
     const btnBloom = document.getElementById("btn-bloom");
     const btnAudio = document.getElementById("btn-audio");
@@ -78,6 +79,8 @@ async function init() {
     let height = 1;
     let dpr = 1;
     let purrLevel = 0;
+    let superPurrTime = 0;
+    let superPurrArmed = true;
 
     const showToast = (msg) => {
       const el = document.createElement("div");
@@ -100,9 +103,23 @@ async function init() {
       garden.setPurrBoost(purrLevel);
     };
 
+    const triggerSuperPurr = () => {
+      superPurrArmed = false;
+      superPurrTime = 6.0;
+      purrLevel = 1;
+      updatePurrUI();
+      if (purrPill) purrPill.classList.add("is-max");
+      sound.playPurrFinale();
+      garden.triggerSuperPurr(width, height);
+      cats.celebrateSuperPurr();
+    };
+
     const addPurr = (amount) => {
       purrLevel = Math.min(1, purrLevel + amount);
       updatePurrUI();
+      if (purrLevel >= 1 && superPurrArmed && mode === "garden") {
+        triggerSuperPurr();
+      }
     };
 
     const cats = new CatsController(
@@ -161,6 +178,11 @@ async function init() {
       hudTop.classList.add("is-hidden");
       hudBottom.classList.add("is-hidden");
       introOverlay.classList.remove("is-hidden");
+      superPurrTime = 0;
+      superPurrArmed = true;
+      purrLevel = 0;
+      updatePurrUI();
+      if (purrPill) purrPill.classList.remove("is-max");
       boxIntro.reset();
       introHint.textContent = content.introHints[0] || "Постучи по коробке (0 / 3)";
     }
@@ -204,6 +226,9 @@ async function init() {
       if (mode === "garden") {
         garden.setPointer(e.clientX, e.clientY, width, height, true);
         cats.lookAt(e.clientX, e.clientY);
+        if (modalBackdrop.classList.contains("is-hidden")) {
+          cats.petAtPoint(e.clientX, e.clientY);
+        }
       }
     });
 
@@ -249,7 +274,7 @@ async function init() {
       if (paused || manualPause) return;
 
       const idleSec = (ts - lastInputTs) / 1000;
-      const isBurst = (mode === "intro" && boxIntro.opening) || (mode === "garden" && (garden.bloomClock < 6.0 || garden.mode === "melt"));
+      const isBurst = (mode === "intro" && boxIntro.opening) || (mode === "garden" && (garden.bloomClock < 6.0 || garden.mode === "melt" || superPurrTime > 0));
       if (!isBurst && idleSec > 45) return;
 
       const modalOpen = !modalBackdrop.classList.contains("is-hidden");
@@ -267,8 +292,12 @@ async function init() {
         boxIntro.render(ctx, width, height);
         if (boxIntro.done) enterGarden();
       } else {
-        if (purrLevel > 0) {
+        if (superPurrTime > 0) {
+          superPurrTime = Math.max(0, superPurrTime - dt);
+          if (superPurrTime === 0 && purrPill) purrPill.classList.remove("is-max");
+        } else if (purrLevel > 0) {
           purrLevel = Math.max(0, purrLevel - dt * 0.045);
+          if (purrLevel < 0.5) superPurrArmed = true;
           updatePurrUI();
         }
         garden.update(dt, width, height);
