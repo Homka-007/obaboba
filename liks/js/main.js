@@ -1,9 +1,9 @@
-import { GlyphAtlas } from "./glyph-atlas.js?v=18";
-import { BoxIntro } from "./box-intro.js?v=18";
-import { GardenRenderer } from "./garden-renderer.js?v=18";
-import { CatsController } from "./cats-controller.js?v=18";
-import { CardsUI } from "./ui-modal.js?v=18";
-import { SoundEngine } from "./audio.js?v=18";
+import { GlyphAtlas } from "./glyph-atlas.js?v=20";
+import { BoxIntro } from "./box-intro.js?v=20";
+import { GardenRenderer } from "./garden-renderer.js?v=20";
+import { CatsController } from "./cats-controller.js?v=20";
+import { CardsUI } from "./ui-modal.js?v=20";
+import { SoundEngine } from "./audio.js?v=20";
 
 const FALLBACK_CONTENT = {
   title: "Ликскскс",
@@ -120,7 +120,8 @@ async function init() {
       () => {
         cats.celebrate();
         garden.triggerCall(width, height);
-      }
+      },
+      content.finalCard
     );
 
     function resize() {
@@ -219,7 +220,7 @@ async function init() {
       sound.unlock(); enterIntro();
     });
     btnProgress.addEventListener("click", () => {
-      sound.unlock(); cardsUI.open(0);
+      sound.unlock(); cardsUI.openFromHud();
     });
 
     document.addEventListener("visibilitychange", () => {
