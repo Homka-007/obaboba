@@ -123,7 +123,7 @@ export class GardenRenderer {
         spread: 0.96 + this.rng() * 0.28,
         curl: 0.58 + this.rng() * 0.34,
         lift: 0.34 + this.rng() * 0.14,
-        delay: i * 0.09 + this.rng() * 0.12,
+        delay: 0,
         width: 0.145 + this.rng() * 0.035,
         wave: this.rng() * TAU
       });
@@ -135,7 +135,7 @@ export class GardenRenderer {
         spread: 0.72 + this.rng() * 0.20,
         curl: 0.38 + this.rng() * 0.26,
         lift: 0.54 + this.rng() * 0.16,
-        delay: 0.35 + i * 0.10 + this.rng() * 0.12,
+        delay: 0.3,
         width: 0.13 + this.rng() * 0.03,
         wave: this.rng() * TAU
       });
@@ -147,14 +147,14 @@ export class GardenRenderer {
         baseAngle: (i / 18) * TAU + (this.rng() - 0.5) * 0.20,
         len: 0.96 + this.rng() * 0.54,
         lift: 0.48 + this.rng() * 0.44,
-        delay: 0.42 + i * 0.05 + this.rng() * 0.12,
+        delay: 0.6,
         phase: this.rng() * TAU
       });
     }
 
     this.sideLilies = [
-      { x: -1.48, z: 1.35, scale: 0.70, yaw: 0.68, delay: 0.9 },
-      { x: 1.54, z: 1.55, scale: 0.66, yaw: -0.88, delay: 1.25 }
+      { x: -1.48, z: 1.35, scale: 0.70, yaw: 0.68, delay: 0.45 },
+      { x: 1.54, z: 1.55, scale: 0.66, yaw: -0.88, delay: 0.45 }
     ];
   }
 
@@ -321,7 +321,7 @@ export class GardenRenderer {
     }
 
     const spawnProb = (this.ecoMode ? 0.14 : 0.24) + this.purrBoost * 0.20;
-    if (this.mode === "bloom" && this.bloomClock > 1.4 && Math.random() < spawnProb) {
+    if (this.mode === "bloom" && this.bloomClock > 2.4 && Math.random() < spawnProb) {
       const waterY = h * 0.70;
       const fov = Math.min(w * 1.45, h * 0.92);
       const bloomY = waterY - (1.92 * fov) / 5.4;
@@ -489,7 +489,7 @@ export class GardenRenderer {
     if (finalAlpha <= 0.02) return;
 
     const tOpen = this.bloomClock - delay;
-    const stemGrow = smooth(0.0, 1.25, this.bloomClock - delay * 0.35);
+    const stemGrow = smooth(0.0, 1.9, this.bloomClock - delay * 0.4);
     if (stemGrow <= 0.01) return;
 
     const breeze = Math.sin(this.time * 1.15 + offsetX) * (0.07 + this.purrBoost * 0.04);
@@ -528,18 +528,18 @@ export class GardenRenderer {
     }
 
     const headY = stemHeight;
-    const open = clamp(spring(clamp(tOpen - 0.50, 0, 2.4) * 0.92), 0, 1.12);
+    const open = smooth(0.0, 2.6, tOpen - 0.85);
 
-    if (open > 0.2) {
+    if (open > 0.02) {
       const pz = offsetZ + camDist;
       if (pz > 0.15) {
         const sc = fov / pz;
         const centerX = cx + (offsetX + (headY / invStemH) * breeze) * sc;
         const centerY = waterY - (headY + 0.1) * sc;
-        const rad = isMain ? 165 + this.purrBoost * 50 : 95;
+        const rad = (isMain ? 165 + this.purrBoost * 50 : 95) * (0.45 + 0.55 * open);
         const gr = ctx.createRadialGradient(centerX, centerY, 4, centerX, centerY, rad);
-        gr.addColorStop(0, `rgba(255, 38, 86, ${(isMain ? 0.34 : 0.22) * finalAlpha})`);
-        gr.addColorStop(0.5, `rgba(255, 92, 130, ${(isMain ? 0.13 : 0.08) * finalAlpha})`);
+        gr.addColorStop(0, `rgba(255, 38, 86, ${(isMain ? 0.34 : 0.22) * finalAlpha * open})`);
+        gr.addColorStop(0.5, `rgba(255, 92, 130, ${(isMain ? 0.13 : 0.08) * finalAlpha * open})`);
         gr.addColorStop(1, "rgba(0,0,0,0)");
         ctx.globalAlpha = 1;
         ctx.fillStyle = gr;
@@ -560,7 +560,7 @@ export class GardenRenderer {
       count++;
     };
 
-    if (open > 0.15) {
+    if (open > 0.04) {
       const coreDots = isMain ? 22 : 10;
       for (let i = 0; i < coreDots; i++) {
         const a = (i / coreDots) * TAU + this.time * 0.2;
@@ -573,7 +573,7 @@ export class GardenRenderer {
         const sc = fov / pz;
         const isG = i % 4 === 0;
         fillRamp(isG ? GOLD_PALETTE : RED_PALETTE, isG ? 0.78 : 0.65, col);
-        pushItem(pz, cx + wx * sc, waterY - ly * sc, isG ? "*" : "@", isMain ? 12 : 9, col[0], col[1], col[2], finalAlpha * 0.85);
+        pushItem(pz, cx + wx * sc, waterY - ly * sc, isG ? "*" : "@", isMain ? 12 : 9, col[0], col[1], col[2], finalAlpha * 0.85 * open);
       }
     }
 
@@ -581,7 +581,7 @@ export class GardenRenderer {
     const lanes3 = [-0.75, 0, 0.75];
 
     for (const pet of this.petals) {
-      const pOpen = clamp(spring(Math.max(0, (tOpen - 0.48 - pet.delay) * 0.95)), 0, 1.14);
+      const pOpen = smooth(0.0, 2.8, tOpen - 0.85 - pet.delay);
       const ca = Math.cos(pet.baseAngle), sa = Math.sin(pet.baseAngle);
       const rad = pet.spread * (0.14 + 0.94 * pOpen);
       const curl = pet.curl * pOpen;
@@ -652,7 +652,7 @@ export class GardenRenderer {
     const stStride = isMain ? (this.ecoMode ? 2 : 1) : 2;
     for (let si = 0; si < this.stamens.length; si += stStride) {
       const st = this.stamens[si];
-      const sOpen = clamp(spring(Math.max(0, (tOpen - 0.78 - st.delay * 0.5) * 0.85)), 0, 1.12);
+      const sOpen = smooth(0.0, 2.6, tOpen - 0.85 - st.delay);
       if (sOpen <= 0.02) continue;
       const ca = Math.cos(st.baseAngle), sa = Math.sin(st.baseAngle);
       const sway = Math.sin(this.time * 1.85 + st.phase) * 0.055;

@@ -1,9 +1,9 @@
-import { GlyphAtlas } from "./glyph-atlas.js?v=20";
-import { BoxIntro } from "./box-intro.js?v=20";
-import { GardenRenderer } from "./garden-renderer.js?v=20";
-import { CatsController } from "./cats-controller.js?v=20";
-import { CardsUI } from "./ui-modal.js?v=20";
-import { SoundEngine } from "./audio.js?v=20";
+import { GlyphAtlas } from "./glyph-atlas.js?v=21";
+import { BoxIntro } from "./box-intro.js?v=21";
+import { GardenRenderer } from "./garden-renderer.js?v=21";
+import { CatsController } from "./cats-controller.js?v=21";
+import { CardsUI } from "./ui-modal.js?v=21";
+import { SoundEngine } from "./audio.js?v=21";
 
 const FALLBACK_CONTENT = {
   title: "Ликскскс",
@@ -249,7 +249,7 @@ async function init() {
       if (paused || manualPause) return;
 
       const idleSec = (ts - lastInputTs) / 1000;
-      const isBurst = (mode === "intro" && boxIntro.opening) || (mode === "garden" && (garden.bloomClock < 3.6 || garden.mode === "melt"));
+      const isBurst = (mode === "intro" && boxIntro.opening) || (mode === "garden" && (garden.bloomClock < 6.0 || garden.mode === "melt"));
       if (!isBurst && idleSec > 45) return;
 
       const modalOpen = !modalBackdrop.classList.contains("is-hidden");
